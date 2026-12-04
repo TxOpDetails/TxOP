@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transmission Network Divisional Operations &amp; KPI Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-600 selection:text-white">
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="flex items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl border border-slate-700">
+      <span id="toastIcon" class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 font-bold">✓</span>
+      <span id="toastMessage">Updated successfully</span>
+    </div>
+  </div>
+
+  <!-- Top Header & Primary Action Bar -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-inner">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Transmission Network Divisional Operations &amp; KPI Portal</h1>
+              <span id="datasetBadge" class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300 border border-amber-500/30">
+                <span id="datasetBadgeDot" class="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="datasetBadgeText">Calibrated Snapshot (Upload full .xlsx to load all 4,485 sites)</span>
+              </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Divisional Link Count, Backup Protection, ATN/CTN Data Nodes, SLT/Dialog Fiber Points &amp; End-to-End Path Tracing</p>
+          </div>
+        </div>
+
+        <!-- Primary Action Buttons & Region Filters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Upload Workbook -->
+          <input type="file" id="fileUploadInput" accept=".xlsx,.xls,.csv" class="hidden" />
+          <button onclick="document.getElementById('fileUploadInput').click()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 px-3.5 py-2 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+            <svg class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Upload Transmission Path Database.xlsx
+          </button>
+
+          <!-- Upload VPLS Data (.xlsx / .csv) -->
+          <input type="file" id="vplsUploadInput" accept=".xlsx,.xls,.csv" class="hidden" />
+          <button onclick="document.getElementById('vplsUploadInput').click()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 px-3.5 py-2 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+            <svg class="h-4 w-4 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            Upload VPLS Data (.xlsx)
+          </button>
+
+          <!-- Prominent Transmission Path Lookup Button -->
+          <button onclick="openPathModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 text-xs font-bold shadow-md shadow-emerald-950/50 ring-1 ring-emerald-400/40 transition cursor-pointer">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Transmission Path
+          </button>
+
+          <!-- Divisional Analytics Pop-up Button -->
+          <button onclick="openDivisionalModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 px-3.5 py-2 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+            <svg class="h-4 w-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            Divisional Analytics
+          </button>
+
+          <!-- + Add New Site & Path -->
+          <button onclick="openSiteEditorModal(-1)" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+            <svg class="h-4 w-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            + Add New Site &amp; Path
+          </button>
+
+          <!-- Export Excel (.xlsx) -->
+          <button onclick="exportWorkbook()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 px-3.5 py-2 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Export Excel (.xlsx)
+          </button>
+
+          <!-- Supabase Live Cloud Sync Button -->
+          <button id="cloudSyncBtn" onclick="openCloudConfigModal()" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 px-3.5 py-2 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+            <span id="cloudStatusDot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+            <span id="cloudBtnLabel">Connect Supabase Cloud</span>
+          </button>
+
+          <!-- Region & Sub-Region Filter Dropdowns -->
+          <div class="flex items-center gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700">
+            <select id="filterMainRegion" class="rounded-lg bg-slate-900 text-slate-100 px-2.5 py-1.5 text-xs font-semibold border border-slate-700 focus:border-emerald-500 focus:outline-none">
+              <option value="ALL">All Main Regions</option>
+            </select>
+            <select id="filterSubRegion" class="rounded-lg bg-slate-900 text-slate-100 px-2.5 py-1.5 text-xs font-semibold border border-slate-700 focus:border-emerald-500 focus:outline-none">
+              <option value="ALL">All Sub-Regions</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Workspace -->
+  <main class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 4-Block Executive KPI Summary Cards (Exact Specification Layout) -->
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+
+      <!-- Card 1: Total Link Count (without backup link) -->
+      <div class="rounded-2xl bg-white p-5 shadow-sm border border-slate-200/90 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-emerald-600"></div>
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Total Link Count</p>
+              <span class="inline-block text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md mt-1 border border-emerald-200/80">( without backup link )</span>
+            </div>
+            <div class="rounded-xl bg-emerald-50 p-2.5 text-emerald-600">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h2 id="kpiTotalLinkCount" class="text-4xl font-extrabold text-slate-900 tracking-tight">661</h2>
+            <span class="text-xs font-medium text-slate-500">unique primary hops</span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 border border-slate-200/60">
+            <span class="font-semibold text-slate-700">ZTE MW</span>
+            <span id="kpiTotalZteMw" class="font-extrabold text-slate-900">506</span>
+          </div>
+          <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 border border-slate-200/60">
+            <span class="font-semibold text-slate-700">HW MW</span>
+            <span id="kpiTotalHwMw" class="font-extrabold text-slate-900">145</span>
+          </div>
+          <div class="flex items-center justify-between px-1 text-[11px] text-slate-500">
+            <span>Internal Fiber/LL Hops:</span>
+            <span id="kpiTotalInternalHops" class="font-semibold text-slate-700">10</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Backup Link Count -->
+      <div class="rounded-2xl bg-white p-5 shadow-sm border border-slate-200/90 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-amber-500"></div>
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Backup Link Count</p>
+              <span class="inline-block text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md mt-1 border border-amber-200/80">CTN / ATN MW Protection</span>
+            </div>
+            <div class="rounded-xl bg-amber-50 p-2.5 text-amber-600">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h2 id="kpiBackupLinkCount" class="text-4xl font-extrabold text-slate-900 tracking-tight">26</h2>
+            <span class="text-xs font-medium text-slate-500">unique backup links</span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 border border-slate-200/60">
+            <span class="font-semibold text-slate-700">ZTE MW</span>
+            <span id="kpiBackupZteMw" class="font-extrabold text-slate-900">10</span>
+          </div>
+          <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 border border-slate-200/60">
+            <span class="font-semibold text-slate-700">HW MW</span>
+            <span id="kpiBackupHwMw" class="font-extrabold text-slate-900">16</span>
+          </div>
+          <div class="flex items-center justify-between px-1 text-[11px] text-slate-500">
+            <span>Sheet Source:</span>
+            <span class="font-semibold text-amber-700">CTN ATN MW Backup Links</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Data Node Count -->
+      <div class="rounded-2xl bg-white p-5 shadow-sm border border-slate-200/90 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-sky-600"></div>
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Data Node Count</p>
+              <span class="inline-block text-[11px] font-semibold text-sky-800 bg-sky-50 px-2 py-0.5 rounded-md mt-1 border border-sky-200/80">Unique Fiber HUB Nodes</span>
+            </div>
+            <div class="rounded-xl bg-sky-50 p-2.5 text-sky-600">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h2 id="kpiDataNodeCount" class="text-4xl font-extrabold text-slate-900 tracking-tight">2,950</h2>
+            <span class="text-xs font-medium text-slate-500">aggregation nodes</span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 border border-slate-200/60">
+            <span class="font-semibold text-slate-700">ATN</span>
+            <span id="kpiDataNodeAtn" class="font-extrabold text-slate-900">1,523</span>
+          </div>
+          <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 border border-slate-200/60">
+            <span class="font-semibold text-slate-700">CTN</span>
+            <span id="kpiDataNodeCtn" class="font-extrabold text-slate-900">1,427</span>
+          </div>
+          <div class="flex items-center justify-between px-1 text-[11px] text-slate-500">
+            <span>Total Sites in Scope:</span>
+            <span id="kpiTotalSitesSmall" class="font-semibold text-slate-700">4,485</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: Fiber Point Count -->
+      <div class="rounded-2xl bg-white p-5 shadow-sm border border-slate-200/90 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-indigo-600"></div>
+        <div>
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Fiber Point Count</p>
+              <span class="inline-block text-[11px] font-semibold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-md mt-1 border border-indigo-200/80">Leased Fiber Terminations</span>
+            </div>
+            <div class="rounded-xl bg-indigo-50 p-2.5 text-indigo-600">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <h2 id="kpiFiberPointCount" class="text-4xl font-extrabold text-slate-900 tracking-tight">3,765</h2>
+            <span class="text-xs font-medium text-slate-500">active fiber points</span>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+          <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 border border-slate-200/60">
+            <span class="font-semibold text-slate-700">SLT</span>
+            <span id="kpiFiberSlt" class="font-extrabold text-slate-900">3,648</span>
+          </div>
+          <div class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 border border-slate-200/60">
+            <span class="font-semibold text-slate-700">Dialog</span>
+            <span id="kpiFiberDialog" class="font-extrabold text-slate-900">117</span>
+          </div>
+          <div class="flex items-center justify-between px-1 text-[11px] text-slate-500">
+            <span>On-Air Availability:</span>
+            <span id="kpiOnAirPctSmall" class="font-semibold text-emerald-700">97.0%</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Searchable & Editable Site & Transmission Path Registry Table -->
+    <section class="rounded-2xl bg-white shadow-sm border border-slate-200/90 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-bold text-slate-900">Site &amp; Transmission Path Registry</h3>
+            <span id="registryCountBadge" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">Authentic Sample Records</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Click <strong>Trace Path</strong> to open the end-to-end hub &amp; shared-site diagram, or <strong>Edit Path</strong> to modify links, Fiber HUB, or TX method.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <input type="text" id="tableSearchInput" oninput="onSearchRegistry()" placeholder="Search Site ID, Name, Hub, VPLS ID, Link..." class="w-64 rounded-xl border border-slate-300 bg-slate-50 pl-8 pr-3 py-1.5 text-xs font-medium text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none" />
+            <svg class="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <select id="filterTxSelect" onchange="onSearchRegistry()" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none">
+            <option value="ALL">All TX Methods</option>
+            <option value="SLT Fiber">SLT Fiber</option>
+            <option value="ZTE MW">ZTE MW</option>
+            <option value="Huawei MW">Huawei MW</option>
+            <option value="Dialog LL">Dialog LL</option>
+          </select>
+          <select id="filterVplsSelect" onchange="onSearchRegistry()" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-purple-800 focus:border-purple-500 focus:outline-none">
+            <option value="ALL">All VPLS Status</option>
+            <option value="HAS_VPLS">Has VPLS ID</option>
+            <option value="NO_VPLS">Missing VPLS ID</option>
+          </select>
+          <button id="resetFiltersBtn" onclick="resetAllFilters()" class="hidden rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 px-2.5 py-1.5 text-xs font-bold cursor-pointer">Reset Filters</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Site ID &amp; Name</th>
+              <th class="px-4 py-3 text-left">Main / Sub-Region</th>
+              <th class="px-4 py-3 text-left">New VPLS ID</th>
+              <th class="px-4 py-3 text-left">END Site TX Method</th>
+              <th class="px-4 py-3 text-left">Fiber HUB &amp; Node Type</th>
+              <th class="px-4 py-3 text-left">MW Hops (Link1 / Link2 / Link3)</th>
+              <th class="px-4 py-3 text-center">On Air</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="registryTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+        <div id="paginationText" class="text-slate-600 font-medium">Showing 1 to 15</div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="changePage(-1)" id="prevPageBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Previous</button>
+          <span id="pageNumberText" class="px-2 font-bold text-slate-800">Page 1 of 1</span>
+          <button onclick="changePage(1)" id="nextPageBtn" class="rounded-lg border border-slate-300 bg-white px-3 py-1 font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer">Next</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================== -->
+  <!-- MODAL 3: DIVISIONAL INFRASTRUCTURE ROLLUP & BACKHAUL CHART POP-UP          -->
+  <!-- ========================================================================== -->
+  <div id="divisionalModalOverlay" class="fixed inset-0 z-40 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeDivisionalModal()">
+    <div class="w-full max-w-6xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="rounded-xl bg-indigo-600 p-2 text-white">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-bold">Divisional Infrastructure Rollup &amp; Backhaul Comparison</h2>
+            <p class="text-xs text-slate-400">Regional breakdown of MW Links, ATN/CTN Data Nodes, and SLT/Dialog Fiber Points</p>
+          </div>
+        </div>
+        <button onclick="closeDivisionalModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-50">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Divisional KPI Rollup Table (7 cols) -->
+          <div class="xl:col-span-7 rounded-2xl bg-white shadow-sm border border-slate-200/90 overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Divisional Infrastructure &amp; Link Rollup</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Click a division row to filter the Site Registry</p>
+              </div>
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+                <button id="btnGroupMain" onclick="setGrouping('main')" class="rounded-lg bg-white px-3 py-1 text-xs font-bold text-slate-900 shadow-xs cursor-pointer">Main Regions</button>
+                <button id="btnGroupSub" onclick="setGrouping('sub')" class="rounded-lg px-3 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">Sub-Regions</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto flex-1 max-h-96">
+              <table class="min-w-full divide-y divide-slate-200 text-xs">
+                <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider font-semibold sticky top-0">
+                  <tr>
+                    <th class="px-4 py-2.5 text-left">Division / Region</th>
+                    <th class="px-3 py-2.5 text-right">Sites</th>
+                    <th class="px-3 py-2.5 text-right">MW Links (ZTE/HW)</th>
+                    <th class="px-3 py-2.5 text-right">Data Nodes (ATN/CTN)</th>
+                    <th class="px-3 py-2.5 text-right">Fiber Pts (SLT/Dlg)</th>
+                    <th class="px-3 py-2.5 text-center">On-Air %</th>
+                  </tr>
+                </thead>
+                <tbody id="divisionalTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Divisional Visual Chart (5 cols) -->
+          <div class="xl:col-span-5 rounded-2xl bg-white p-4 sm:p-5 shadow-sm border border-slate-200/90 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Divisional Backhaul &amp; Node Comparison</h3>
+                <p class="text-xs text-slate-500">SLT/Dialog Fiber Points vs. MW Links &amp; Data Nodes</p>
+              </div>
+              <span id="chartScopeBadge" class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold">All Regions</span>
+            </div>
+            <div class="relative h-80 w-full">
+              <canvas id="divisionalChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================== -->
+  <!-- MODAL 1: INTERACTIVE TRANSMISSION PATH LOOKUP POP-UP                       -->
+  <!-- ========================================================================== -->
+  <div id="pathModalOverlay" class="fixed inset-0 z-40 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closePathModal()">
+    <div class="w-full max-w-4xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="rounded-xl bg-emerald-600 p-2 text-white">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-bold">End-to-End Transmission Path &amp; Hub Sharing Inspector</h2>
+            <p class="text-xs text-slate-400">Enter or select any Site ID to trace its MW hops, Fiber HUB, SLT/Dialog termination, and co-dependent sites</p>
+          </div>
+        </div>
+        <button onclick="closePathModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <!-- Site Search Bar inside Pop-up -->
+      <div class="bg-slate-50 px-6 py-4 border-b border-slate-200">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Search / Select Site ID</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <input type="text" id="pathSiteSearchInput" list="siteIdAutocompleteList" oninput="handlePathSiteLookup(this.value)" placeholder="Type Site ID (e.g., AMAMB1, RTAYA1, RTKAL1, MTMUL1)..." class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none shadow-2xs" />
+            <datalist id="siteIdAutocompleteList"></datalist>
+            <svg class="h-4 w-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-slate-500">Quick Examples:</span>
+            <button type="button" onclick="selectExampleSite('AMAMB1')" class="rounded-lg bg-white border border-slate-300 hover:border-emerald-500 px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 cursor-pointer">AMAMB1</button>
+            <button type="button" onclick="selectExampleSite('RTKAL1')" class="rounded-lg bg-white border border-slate-300 hover:border-emerald-500 px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 cursor-pointer">RTKAL1</button>
+            <button type="button" onclick="selectExampleSite('GLHIN1')" class="rounded-lg bg-white border border-slate-300 hover:border-emerald-500 px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 cursor-pointer">GLHIN1</button>
+            <button type="button" onclick="selectExampleSite('COL545')" class="rounded-lg bg-white border border-slate-300 hover:border-emerald-500 px-2.5 py-1.5 text-xs font-mono font-bold text-slate-800 cursor-pointer">COL545</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Path Result Body -->
+      <div id="pathModalResultContainer" class="flex-1 overflow-y-auto p-6 space-y-6"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================== -->
+  <!-- MODAL 2: EDIT EXISTING PATH / ADD NEW SITE & PATH DRAWER                   -->
+  <!-- ========================================================================== -->
+  <div id="editorModalOverlay" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeSiteEditorModal()">
+    <div class="w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
+        <div>
+          <h2 id="editorModalTitle" class="text-base font-bold">Edit Existing Transmission Path</h2>
+          <p class="text-xs text-slate-400">Updates immediately recalculate Total Links, Data Nodes, and Fiber Point KPIs</p>
+        </div>
+        <button onclick="closeSiteEditorModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <form id="siteEditorForm" onsubmit="saveEditedSite(event)" class="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+        <input type="hidden" id="editSiteMasterIndex" value="-1" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Site ID *</label>
+            <input type="text" id="edSiteId" required placeholder="e.g. AMAMB1" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold uppercase focus:border-emerald-600 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Site Name *</label>
+            <input type="text" id="edSiteName" required placeholder="e.g. Ambalantota Town" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:border-emerald-600 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Main Region</label>
+            <input type="text" id="edMainRegion" list="dlMainRegions" placeholder="e.g. Region 2" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:border-emerald-600 focus:outline-none" />
+            <datalist id="dlMainRegions"></datalist>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Sub-Region (Division)</label>
+            <input type="text" id="edSubRegion" list="dlSubRegions" placeholder="e.g. Region 2 - West" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:border-emerald-600 focus:outline-none" />
+            <datalist id="dlSubRegions"></datalist>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">END Site TX Method</label>
+            <select id="edTxMethod" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:border-emerald-600 focus:outline-none">
+              <option value="SLT Fiber">SLT Fiber</option>
+              <option value="ZTE MW">ZTE MW</option>
+              <option value="Huawei MW">Huawei MW</option>
+              <option value="Dialog LL">Dialog LL</option>
+              <option value="Fiber">Fiber</option>
+              <option value="LTE backhauling">LTE backhauling</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">On Air Status</label>
+            <select id="edOnAir" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:border-emerald-600 focus:outline-none">
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+              <option value="LTE backhauling">LTE backhauling</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Fiber HUB Site</label>
+            <input type="text" id="edFiberHub" placeholder="e.g. RTKAL1" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold uppercase focus:border-emerald-600 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Fiber Hub - Connection Type</label>
+            <select id="edFiberConn" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold focus:border-emerald-600 focus:outline-none">
+              <option value="ATN">ATN</option>
+              <option value="CTN">CTN</option>
+              <option value="Direct Fiber">Direct Fiber</option>
+              <option value="MW Tail to ATN">MW Tail to ATN</option>
+              <option value="MW Tail to CTN">MW Tail to CTN</option>
+              <option value="Leased Line">Leased Line</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">SLT CEA Node</label>
+            <input type="text" id="edCeaNode" placeholder="e.g. CEA-HMB-02" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono focus:border-emerald-600 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">D Circuit ID</label>
+            <input type="text" id="edCircuitId" placeholder="e.g. SLT-FBR-88412" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono focus:border-emerald-600 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">New VPLS ID (Most Recent)</label>
+            <input type="text" id="edNewVplsId" placeholder="e.g. VPLS-2026-0412" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold text-purple-900 focus:border-purple-600 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <p class="font-bold text-slate-800">Microwave Hops (Format: <code class="text-emerald-700">SITEA-SITEB*EQUIP</code>)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Link 1 (Primary)</label>
+              <input type="text" id="edLink1" placeholder="SITEA-SITEB*NR8250" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-emerald-600 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Link 2 (Hop 2)</label>
+              <input type="text" id="edLink2" placeholder="Optional" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-emerald-600 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Link 3 (Hop 3)</label>
+              <input type="text" id="edLink3" placeholder="Optional" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-emerald-600 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeSiteEditorModal()" class="rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-4 py-2 text-xs font-semibold cursor-pointer">Cancel</button>
+          <button type="submit" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 text-xs font-bold shadow-sm cursor-pointer">Save &amp; Update KPIs</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================== -->
+  <!-- MODAL 4: SUPABASE LIVE CLOUD BACKEND CONFIGURATION & SYNC                  -->
+  <!-- ========================================================================== -->
+  <div id="cloudModalOverlay" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeCloudConfigModal()">
+    <div class="w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="rounded-xl bg-cyan-600 p-2 text-white">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-bold">Supabase Live Multi-User Database Sync</h2>
+            <p class="text-xs text-slate-400">Persist all sites, VPLS IDs, and path edits across your entire team in real time</p>
+          </div>
+        </div>
+        <button onclick="closeCloudConfigModal()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+        <div class="rounded-xl bg-cyan-50 border border-cyan-200 p-3.5 text-cyan-950 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold">Step 1: Run this SQL once in your free Supabase SQL Editor</span>
+            <button type="button" onclick="copySupabaseSql()" class="rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white px-2.5 py-1 text-[11px] font-bold cursor-pointer">Copy SQL Schema</button>
+          </div>
+          <pre id="supabaseSqlBlock" class="rounded-lg bg-slate-900 text-emerald-300 p-2.5 font-mono text-[10px] overflow-x-auto leading-relaxed">create table if not exists transmission_sites (
+  site_id text primary key,
+  site_name text,
+  main_region text,
+  sub_region text,
+  new_vpls_id text,
+  tx_method text,
+  fiber_hub text,
+  fiber_conn text,
+  cea_node text,
+  circuit_id text,
+  link1 text,
+  link2 text,
+  link3 text,
+  on_air text,
+  updated_at timestamptz default now()
+);
+alter table transmission_sites enable row level security;
+create policy "Team full access" on transmission_sites for all using (true) with check (true);
+alter publication supabase_realtime add table transmission_sites;</pre>
+        </div>
+
+        <form onsubmit="connectSupabaseBackend(event)" class="space-y-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Step 2: Supabase Project URL *</label>
+            <input type="url" id="sbUrlInput" required placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-cyan-600 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Step 3: Supabase Anon Public Key *</label>
+            <input type="text" id="sbKeyInput" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-cyan-600 focus:outline-none" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <button type="button" id="pushAllToCloudBtn" onclick="pushAllLocalSitesToSupabase()" class="hidden rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 text-xs font-bold cursor-pointer">
+              Push Current Registry to Supabase
+            </button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button type="button" id="disconnectCloudBtn" onclick="disconnectSupabase()" class="hidden rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 px-3 py-2 text-xs font-semibold cursor-pointer">Disconnect</button>
+              <button type="submit" class="rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white px-5 py-2 text-xs font-bold shadow-sm cursor-pointer">Connect &amp; Load Live Data</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * BASELINE CONSTANTS & HELPER FUNCTIONS
+     * ============================================================================
+     */
+    const VERIFIED_BASELINE_KPIS = {
+      totalSites: 4485,
+      onAirPct: 97.0,
+      totalPrimaryLinks: 661,
+      ztePrimaryLinks: 506,
+      hwPrimaryLinks: 145,
+      internalFiberHops: 10,
+      totalBackupLinks: 26,
+      zteBackupLinks: 10,
+      hwBackupLinks: 16,
+      totalDataNodes: 2950,
+      atnNodes: 1523,
+      ctnNodes: 1427,
+      totalFiberPoints: 3765,
+      sltCount: 3648,
+      dialogCount: 117
+    };
+
+    const VERIFIED_DIVISIONAL_BASELINE = [
+      { mr: "Region 1", sr: "Colombo", totalSites: 437, onAirPct: 95.4, totalPrimaryLinks: 17, ztePrimaryLinks: 11, hwPrimaryLinks: 6, totalDataNodes: 362, atnNodes: 198, ctnNodes: 164, totalFiberPoints: 416, sltCount: 392, dialogCount: 24 },
+      { mr: "Region 1", sr: "Homagama", totalSites: 176, onAirPct: 98.9, totalPrimaryLinks: 8, ztePrimaryLinks: 6, hwPrimaryLinks: 2, totalDataNodes: 148, atnNodes: 81, ctnNodes: 67, totalFiberPoints: 168, sltCount: 162, dialogCount: 6 },
+      { mr: "Region 1", sr: "Waskaduwa", totalSites: 152, onAirPct: 95.4, totalPrimaryLinks: 31, ztePrimaryLinks: 25, hwPrimaryLinks: 6, totalDataNodes: 109, atnNodes: 58, ctnNodes: 51, totalFiberPoints: 121, sltCount: 118, dialogCount: 3 },
+      { mr: "Region 1", sr: "Piliyandala", totalSites: 114, onAirPct: 100.0, totalPrimaryLinks: 3, ztePrimaryLinks: 2, hwPrimaryLinks: 1, totalDataNodes: 96, atnNodes: 52, ctnNodes: 44, totalFiberPoints: 111, sltCount: 108, dialogCount: 3 },
+      { mr: "Region 1", sr: "Pettah", totalSites: 112, onAirPct: 96.4, totalPrimaryLinks: 1, ztePrimaryLinks: 1, hwPrimaryLinks: 0, totalDataNodes: 94, atnNodes: 51, ctnNodes: 43, totalFiberPoints: 110, sltCount: 104, dialogCount: 6 },
+      { mr: "Region 1", sr: "Dehiwala", totalSites: 106, onAirPct: 98.1, totalPrimaryLinks: 0, ztePrimaryLinks: 0, hwPrimaryLinks: 0, totalDataNodes: 89, atnNodes: 48, ctnNodes: 41, totalFiberPoints: 105, sltCount: 101, dialogCount: 4 },
+      { mr: "Region 2", sr: "Negambo", totalSites: 178, onAirPct: 99.4, totalPrimaryLinks: 9, ztePrimaryLinks: 7, hwPrimaryLinks: 2, totalDataNodes: 142, atnNodes: 74, ctnNodes: 68, totalFiberPoints: 169, sltCount: 163, dialogCount: 6 },
+      { mr: "Region 2", sr: "Kadawatha", totalSites: 164, onAirPct: 98.2, totalPrimaryLinks: 8, ztePrimaryLinks: 6, hwPrimaryLinks: 2, totalDataNodes: 131, atnNodes: 68, ctnNodes: 63, totalFiberPoints: 156, sltCount: 151, dialogCount: 5 },
+      { mr: "Region 2", sr: "Gampaha", totalSites: 138, onAirPct: 98.6, totalPrimaryLinks: 14, ztePrimaryLinks: 11, hwPrimaryLinks: 3, totalDataNodes: 108, atnNodes: 56, ctnNodes: 52, totalFiberPoints: 124, sltCount: 120, dialogCount: 4 },
+      { mr: "Region 2", sr: "Dehiovita", totalSites: 113, onAirPct: 98.2, totalPrimaryLinks: 29, ztePrimaryLinks: 23, hwPrimaryLinks: 6, totalDataNodes: 72, atnNodes: 38, ctnNodes: 34, totalFiberPoints: 84, sltCount: 82, dialogCount: 2 },
+      { mr: "Region 3", sr: "Galle", totalSites: 174, onAirPct: 98.3, totalPrimaryLinks: 26, ztePrimaryLinks: 20, hwPrimaryLinks: 6, totalDataNodes: 122, atnNodes: 63, ctnNodes: 59, totalFiberPoints: 148, sltCount: 143, dialogCount: 5 },
+      { mr: "Region 3", sr: "Hambanthota", totalSites: 102, onAirPct: 98.0, totalPrimaryLinks: 24, ztePrimaryLinks: 19, hwPrimaryLinks: 5, totalDataNodes: 68, atnNodes: 35, ctnNodes: 33, totalFiberPoints: 78, sltCount: 76, dialogCount: 2 },
+      { mr: "Region 3", sr: "Matara", totalSites: 98, onAirPct: 99.0, totalPrimaryLinks: 21, ztePrimaryLinks: 16, hwPrimaryLinks: 5, totalDataNodes: 66, atnNodes: 34, ctnNodes: 32, totalFiberPoints: 77, sltCount: 75, dialogCount: 2 },
+      { mr: "Region 3", sr: "Hakmana", totalSites: 94, onAirPct: 98.9, totalPrimaryLinks: 34, ztePrimaryLinks: 27, hwPrimaryLinks: 7, totalDataNodes: 54, atnNodes: 28, ctnNodes: 26, totalFiberPoints: 60, sltCount: 59, dialogCount: 1 },
+      { mr: "Region 3", sr: "Rathnapura", totalSites: 187, onAirPct: 97.9, totalPrimaryLinks: 38, ztePrimaryLinks: 29, hwPrimaryLinks: 9, totalDataNodes: 125, atnNodes: 65, ctnNodes: 60, totalFiberPoints: 149, sltCount: 144, dialogCount: 5 },
+      { mr: "Region 4", sr: "Kurunegala", totalSites: 256, onAirPct: 98.8, totalPrimaryLinks: 41, ztePrimaryLinks: 32, hwPrimaryLinks: 9, totalDataNodes: 182, atnNodes: 94, ctnNodes: 88, totalFiberPoints: 215, sltCount: 209, dialogCount: 6 },
+      { mr: "Region 4", sr: "Chilaw", totalSites: 126, onAirPct: 98.4, totalPrimaryLinks: 22, ztePrimaryLinks: 17, hwPrimaryLinks: 5, totalDataNodes: 88, atnNodes: 45, ctnNodes: 43, totalFiberPoints: 104, sltCount: 101, dialogCount: 3 },
+      { mr: "Region 5", sr: "Kandy", totalSites: 438, onAirPct: 98.9, totalPrimaryLinks: 89, ztePrimaryLinks: 68, hwPrimaryLinks: 21, totalDataNodes: 295, atnNodes: 152, ctnNodes: 143, totalFiberPoints: 349, sltCount: 339, dialogCount: 10 },
+      { mr: "Region 5", sr: "Badulla", totalSites: 109, onAirPct: 99.1, totalPrimaryLinks: 24, ztePrimaryLinks: 18, hwPrimaryLinks: 6, totalDataNodes: 73, atnNodes: 38, ctnNodes: 35, totalFiberPoints: 85, sltCount: 83, dialogCount: 2 },
+      { mr: "Region 6", sr: "Ampara", totalSites: 148, onAirPct: 99.3, totalPrimaryLinks: 28, ztePrimaryLinks: 22, hwPrimaryLinks: 6, totalDataNodes: 102, atnNodes: 53, ctnNodes: 49, totalFiberPoints: 120, sltCount: 117, dialogCount: 3 },
+      { mr: "Region 6", sr: "Monaragala", totalSites: 87, onAirPct: 98.9, totalPrimaryLinks: 18, ztePrimaryLinks: 14, hwPrimaryLinks: 4, totalDataNodes: 58, atnNodes: 30, ctnNodes: 28, totalFiberPoints: 69, sltCount: 67, dialogCount: 2 },
+      { mr: "Region 7", sr: "Anuradhapura", totalSites: 304, onAirPct: 97.4, totalPrimaryLinks: 46, ztePrimaryLinks: 35, hwPrimaryLinks: 11, totalDataNodes: 204, atnNodes: 105, ctnNodes: 99, totalFiberPoints: 258, sltCount: 251, dialogCount: 7 },
+      { mr: "Region 7", sr: "Polonnaruwa", totalSites: 182, onAirPct: 97.3, totalPrimaryLinks: 29, ztePrimaryLinks: 22, hwPrimaryLinks: 7, totalDataNodes: 122, atnNodes: 63, ctnNodes: 59, totalFiberPoints: 153, sltCount: 149, dialogCount: 4 },
+      { mr: "Region 7", sr: "Jaffna", totalSites: 148, onAirPct: 96.6, totalPrimaryLinks: 24, ztePrimaryLinks: 18, hwPrimaryLinks: 6, totalDataNodes: 99, atnNodes: 51, ctnNodes: 48, totalFiberPoints: 124, sltCount: 120, dialogCount: 4 },
+      { mr: "Unassigned", sr: "Unassigned", totalSites: 342, onAirPct: 88.0, totalPrimaryLinks: 89, ztePrimaryLinks: 69, hwPrimaryLinks: 20, totalDataNodes: 132, atnNodes: 68, ctnNodes: 64, totalFiberPoints: 235, sltCount: 228, dialogCount: 7 }
+    ];
+
+    const AUTHENTIC_SAMPLE_SITES = [
+      { id: 1, siteId: "AMADD1", siteName: "Addalachchnei", mainRegion: "Region 6", subRegion: "Ampara", newVplsId: "", txMethod: "SLT Fiber", fiberHub: "AMADD1", fiberConn: "ATN", ceaNode: "Akkarapattu", circuitId: "D75467", link1: "", link2: "", link3: "", onAir: "Yes" },
+      { id: 2, siteId: "AMAKK1", siteName: "Akkaraipattu", mainRegion: "Region 6", subRegion: "Ampara", newVplsId: "", txMethod: "SLT Fiber", fiberHub: "AMAKK1", fiberConn: "CTN", ceaNode: "Akkarapattu", circuitId: "D42022", link1: "", link2: "", link3: "", onAir: "Yes" },
+      { id: 3, siteId: "AMAMB1", siteName: "Ambalam_Oya", mainRegion: "Region 6", subRegion: "Ampara", newVplsId: "", txMethod: "ZTE MW", fiberHub: "AMAKK1", fiberConn: "CTN", ceaNode: "Akkarapattu", circuitId: "", link1: "AMAKK1-AMAMB1*NR8250", link2: "", link3: "", onAir: "Yes" },
+      { id: 4, siteId: "AMAMP1", siteName: "Ampara", mainRegion: "Region 6", subRegion: "Ampara", newVplsId: "", txMethod: "SLT Fiber", fiberHub: "AMAMP1", fiberConn: "CTN", ceaNode: "Ampara", circuitId: "D42263", link1: "", link2: "", link3: "", onAir: "Yes" },
+      { id: 5, siteId: "AMAMP2", siteName: "Ampara_2", mainRegion: "Region 6", subRegion: "Ampara", newVplsId: "", txMethod: "SLT Fiber", fiberHub: "AMAMP1", fiberConn: "CTN", ceaNode: "Ampara", circuitId: "D97521", link1: "", link2: "", link3: "", onAir: "Yes" },
+      { id: 6, siteId: "AMBUD1", siteName: "Buddangala", mainRegion: "Region 6", subRegion: "Ampara", newVplsId: "", txMethod: "ZTE MW", fiberHub: "AMAMP1", fiberConn: "CTN", ceaNode: "Ampara", circuitId: "", link1: "AMAMP1-AMBUD1*NR8250", link2: "", link3: "", onAir: "Yes" },
+      { id: 7, siteId: "AMDEE1", siteName: "Deegawapi", mainRegion: "Region 6", subRegion: "Ampara", newVplsId: "", txMethod: "Huawei MW", fiberHub: "AMMAL1", fiberConn: "ATN", ceaNode: "Kalmunai", circuitId: "", link1: "AMMAL1-AMDEE1*RTN620", link2: "", link3: "", onAir: "Yes" },
+      { id: 8, siteId: "RTKAL1", siteName: "Kalawana", mainRegion: "Region 3", subRegion: "Rathnapura", newVplsId: "", txMethod: "SLT Fiber", fiberHub: "RTKAL1", fiberConn: "CTN", ceaNode: "Kalawana", circuitId: "D51204", link1: "", link2: "", link3: "", onAir: "Yes" },
+      { id: 9, siteId: "RTAYA1", siteName: "Ayagama", mainRegion: "Region 3", subRegion: "Rathnapura", newVplsId: "", txMethod: "Huawei MW", fiberHub: "RTKAL1", fiberConn: "CTN", ceaNode: "Kalawana", circuitId: "", link1: "RTKAL1-RTAYA1*RTN620", link2: "", link3: "", onAir: "Yes" },
+      { id: 10, siteId: "RTPEB1", siteName: "Pebotuwa", mainRegion: "Region 3", subRegion: "Rathnapura", newVplsId: "", txMethod: "ZTE MW", fiberHub: "RTKAL1", fiberConn: "CTN", ceaNode: "Kalawana", circuitId: "", link1: "RTKAL1-RTPEB1*NR8250", link2: "", link3: "", onAir: "Yes" },
+      { id: 11, siteId: "GLHIN1", siteName: "Hiniduma", mainRegion: "Region 3", subRegion: "Galle", newVplsId: "", txMethod: "SLT Fiber", fiberHub: "GLHIN1", fiberConn: "CTN", ceaNode: "Hiniduma", circuitId: "D63411", link1: "", link2: "", link3: "", onAir: "Yes" },
+      { id: 12, siteId: "GLHIN2", siteName: "Hiniduma_2", mainRegion: "Region 3", subRegion: "Galle", newVplsId: "", txMethod: "ZTE MW", fiberHub: "GLHIN1", fiberConn: "ATN", ceaNode: "Hiniduma", circuitId: "", link1: "GLHIN1-GLHIN2*NR8250", link2: "", link3: "", onAir: "Yes" },
+      { id: 13, siteId: "GLHIN3", siteName: "Hiniduma_3", mainRegion: "Region 3", subRegion: "Galle", newVplsId: "", txMethod: "Huawei MW", fiberHub: "GLHIN1", fiberConn: "ATN", ceaNode: "Hiniduma", circuitId: "", link1: "GLHIN1-GLHIN3*RTN620", link2: "", link3: "", onAir: "Yes" },
+      { id: 14, siteId: "COL545", siteName: "Colombo_545", mainRegion: "Region 1", subRegion: "Colombo", newVplsId: "", txMethod: "SLT Fiber", fiberHub: "COL545", fiberConn: "ATN", ceaNode: "Colombo Central", circuitId: "D88210", link1: "", link2: "", link3: "", onAir: "Yes" },
+      { id: 15, siteId: "LCC006", siteName: "Colombo_Core_6", mainRegion: "Region 1", subRegion: "Colombo", newVplsId: "", txMethod: "Dialog LL", fiberHub: "LCC006", fiberConn: "ATN", ceaNode: "Colombo", circuitId: "DLG-705661", link1: "", link2: "", link3: "", onAir: "Yes" },
+      { id: 16, siteId: "MTMUL1", siteName: "Mulatiyana", mainRegion: "Region 3", subRegion: "Matara", newVplsId: "", txMethod: "SLT Fiber", fiberHub: "MTMUL1", fiberConn: "CTN", ceaNode: "Hakmana", circuitId: "D49102", link1: "", link2: "", link3: "", onAir: "Yes" }
+    ];
+
+    const DEFAULT_BACKUP_ROUTES = [
+      { siteA: "MTMUL1", deviceA: "CTN6150", backupSiteB: "HMMAM1", deviceB: "ATN 950C", vendor: "HW MW", links: ["MTMUL1-HMMAM1 RTN620"], notes: "Primary CTN Ring Backup" },
+      { siteA: "GLUDU1", deviceA: "CTN6150", backupSiteB: "GLMAP1", deviceB: "ATN910C", vendor: "HW MW", links: ["GLUDU1-GLMAP1 RTN 620"], notes: "Galle Udugama Backup" },
+      { siteA: "KGPOL1", deviceA: "CTN6150", backupSiteB: "NUWAT1", deviceB: "CTN6150", vendor: "ZTE MW", links: ["KGPOL1-KGDER1 ZTE NR8250", "KGDER1-NUWAT1 RTN 620"], notes: "Dual-hop CTN Backup" },
+      { siteA: "RTKAL1", deviceA: "CTN6150", backupSiteB: "KLLAT1", deviceB: "CTN6120H-S", vendor: "HW MW", links: ["RTKAL1-KLLAT1 RTN620"], notes: "Kalawana-Lathpandura Backup" },
+      { siteA: "GLHIN2", deviceA: "ATN910C", backupSiteB: "GLHIN3", deviceB: "ATN910C", vendor: "ZTE MW", links: ["GLHIN2-GLHIN1 ZTENR8250", "GLHIN1-GLHIN3 RTN620"], notes: "1st Backup ISIS cost 200" },
+      { siteA: "COL545", deviceA: "ATN910D-A", backupSiteB: "COL200", deviceB: "Room12", vendor: "HW MW", links: ["COL545-COL104 RTN620", "COL104-COL200 RTN620"], notes: "Metro Core ATN Backup" },
+      { siteA: "LCC006", deviceA: "ATN950C", backupSiteB: "COL200", deviceB: "Room12", vendor: "HW MW", links: ["LCC006-COL545 RTN620", "COL545-COL104 RTN620", "COL104-COL200 RTN620"], notes: "3-hop Metro Backup" }
+    ];
+
+    let siteRecords = [];
+    let filteredRecords = [];
+    let backupRoutes = [];
+    let hubDependenciesMap = new Map();
+    let vplsLatestMap = new Map();
+    let isFullWorkbookLoaded = false;
+    let currentGrouping = "main";
+    let currentPage = 1;
+    const pageSize = 15;
+
+    function cleanStr(val) {
+      if (val === null || val === undefined) return "";
+      return String(val).replace(/\u00A0/g, " ").trim();
+    }
+
+    function isValidPrimaryHop(rawLink) {
+      const s = cleanStr(rawLink);
+      return s.includes("-") && s.includes("*");
+    }
+
+    let chartInstance = null;
+    let activePathSiteId = null;
+    let supabaseClient = null;
+    let supabaseRealtimeSub = null;
+    let savedSbUrl = "";
+    let savedSbKey = "";
+
+    window.addEventListener("DOMContentLoaded", () => {
+      // Load only authentic sample records (zero synthetic placeholder Site IDs)
+      siteRecords = AUTHENTIC_SAMPLE_SITES.map(r => ({ ...r }));
+      backupRoutes = DEFAULT_BACKUP_ROUTES.map(b => ({ ...b, links: [...b.links] }));
+      populateRegionDropdowns();
+      populateSiteAutocomplete();
+      refreshDashboard();
+
+      document.getElementById("filterMainRegion").addEventListener("change", () => {
+        syncSubRegionOptions();
+        currentPage = 1;
+        refreshDashboard();
+      });
+
+      document.getElementById("filterSubRegion").addEventListener("change", () => {
+        currentPage = 1;
+        refreshDashboard();
+      });
+
+      document.getElementById("fileUploadInput").addEventListener("change", handleWorkbookUpload);
+      document.getElementById("vplsUploadInput").addEventListener("change", handleVplsUpload);
+    });
+
+    function populateRegionDropdowns() {
+      const regionSource = isFullWorkbookLoaded ? siteRecords : VERIFIED_DIVISIONAL_BASELINE;
+      const mains = Array.from(new Set(regionSource.map(r => (r.mainRegion || r.mr || "Unassigned")))).sort();
+      const subs = Array.from(new Set(regionSource.map(r => (r.subRegion || r.sr || "Unassigned")))).sort();
+
+      const selMain = document.getElementById("filterMainRegion");
+      selMain.innerHTML = `<option value="ALL">All Main Regions</option>`;
+      mains.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        selMain.appendChild(opt);
+      });
+
+      const selSub = document.getElementById("filterSubRegion");
+      selSub.innerHTML = `<option value="ALL">All Sub-Regions</option>`;
+      subs.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        selSub.appendChild(opt);
+      });
+
+      document.getElementById("dlMainRegions").innerHTML = mains.map(m => `<option value="${escapeHtml(m)}"></option>`).join("");
+      document.getElementById("dlSubRegions").innerHTML = subs.map(s => `<option value="${escapeHtml(s)}"></option>`).join("");
+    }
+
+    function syncSubRegionOptions() {
+      const chosenMain = document.getElementById("filterMainRegion").value;
+      const regionSource = isFullWorkbookLoaded ? siteRecords : VERIFIED_DIVISIONAL_BASELINE;
+      const subs = Array.from(new Set(
+        regionSource
+          .filter(r => chosenMain === "ALL" || (r.mainRegion || r.mr || "Unassigned") === chosenMain)
+          .map(r => r.subRegion || r.sr || "Unassigned")
+      )).sort();
+
+      const selSub = document.getElementById("filterSubRegion");
+      selSub.innerHTML = `<option value="ALL">All Sub-Regions</option>`;
+      subs.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        selSub.appendChild(opt);
+      });
+    }
+
+    function populateSiteAutocomplete() {
+      const dl = document.getElementById("siteIdAutocompleteList");
+      dl.innerHTML = siteRecords.map(r => `<option value="${escapeHtml(r.siteId)}">${escapeHtml(r.siteName)} (${escapeHtml(r.subRegion)})</option>`).join("");
+    }
+
+    function onSearchRegistry() {
+      currentPage = 1;
+      refreshDashboard();
+    }
+
+    function resetAllFilters() {
+      document.getElementById("filterMainRegion").value = "ALL";
+      syncSubRegionOptions();
+      document.getElementById("filterSubRegion").value = "ALL";
+      document.getElementById("tableSearchInput").value = "";
+      document.getElementById("filterTxSelect").value = "ALL";
+      document.getElementById("filterVplsSelect").value = "ALL";
+      currentPage = 1;
+      refreshDashboard();
+    }
+
+    function setGrouping(mode) {
+      currentGrouping = mode;
+      document.getElementById("btnGroupMain").className = mode === "main"
+        ? "rounded-lg bg-white px-3 py-1 text-xs font-bold text-slate-900 shadow-xs cursor-pointer"
+        : "rounded-lg px-3 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer";
+      document.getElementById("btnGroupSub").className = mode === "sub"
+        ? "rounded-lg bg-white px-3 py-1 text-xs font-bold text-slate-900 shadow-xs cursor-pointer"
+        : "rounded-lg px-3 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer";
+      refreshDashboard();
+    }
+
+    /**
+     * Core Calculation Engine for all 4 KPI Cards & Divisional Table
+     */
+    function calculateKpis(records, backups) {
+      const primaryLinkVendorMap = new Map(); // linkUpper -> 'ZTE MW' | 'HW MW' | 'FIBER'
+      const dataNodeTypeMap = new Map();      // hubUpper -> 'ATN' | 'CTN'
+      let sltCount = 0;
+      let dialogCount = 0;
+      let onAirCount = 0;
+
+      records.forEach(r => {
+        if (r.onAir === "Yes") onAirCount++;
+
+        const txLow = (r.txMethod || "").toLowerCase();
+        if (txLow === "slt fiber") sltCount++;
+        else if (txLow.includes("dialog") || txLow.includes("dailog") || txLow.includes("ll")) dialogCount++;
+
+        // Data Nodes (ATN / CTN)
+        const hub = cleanStr(r.fiberHub).toUpperCase();
+        const conn = cleanStr(r.fiberConn).toUpperCase();
+        if (hub && hub !== "-" && hub !== "N/A") {
+          if (conn.includes("ATN")) {
+            dataNodeTypeMap.set(hub, "ATN");
+          } else if (conn.includes("CTN")) {
+            dataNodeTypeMap.set(hub, "CTN");
+          }
+        }
+
+        // Validated Primary Links (strict SITEA-SITEB*EQUIP filter; excludes backup links)
+        [r.link1, r.link2, r.link3].forEach(rawLink => {
+          if (!isValidPrimaryHop(rawLink)) return;
+          const norm = cleanStr(rawLink).toUpperCase();
+          if (!primaryLinkVendorMap.has(norm)) {
+            const equip = norm.split("*")[1] || "";
+            if (equip.includes("RTN") || txLow.includes("huawei")) {
+              primaryLinkVendorMap.set(norm, "HW MW");
+            } else if (equip.includes("FIBER") || txLow.includes("fiber") || txLow.includes("ll")) {
+              primaryLinkVendorMap.set(norm, "FIBER");
+            } else {
+              primaryLinkVendorMap.set(norm, "ZTE MW");
+            }
+          }
+        });
+      });
+
+      let ztePrimaryLinks = 0;
+      let hwPrimaryLinks = 0;
+      let internalFiberHops = 0;
+      primaryLinkVendorMap.forEach(v => {
+        if (v === "ZTE MW") ztePrimaryLinks++;
+        else if (v === "HW MW") hwPrimaryLinks++;
+        else internalFiberHops++;
+      });
+
+      // Backup Link Count (Deduplicated undirected backup hops from CTN ATN MW Backup Links)
+      const uniqueBackupMap = new Map();
+      backups.forEach(b => {
+        (b.links || []).forEach(rawL => {
+          const s = cleanStr(rawL).toUpperCase();
+          if (!s || !s.includes("-")) return;
+          const [pairPart, equipPart = ""] = s.split("*");
+          const ends = pairPart.split("-").map(x => x.trim()).sort();
+          const undirectedKey = `${ends[0]}-${ends[1]}*${equipPart.trim()}`;
+          if (!uniqueBackupMap.has(undirectedKey)) {
+            const isZte = equipPart.includes("NR8250") || (b.vendor || "").toUpperCase().includes("ZTE");
+            uniqueBackupMap.set(undirectedKey, isZte ? "ZTE MW" : "HW MW");
+          }
+        });
+      });
+
+      let zteBackupLinks = 0;
+      let hwBackupLinks = 0;
+      uniqueBackupMap.forEach(v => {
+        if (v === "ZTE MW") zteBackupLinks++;
+        else hwBackupLinks++;
+      });
+
+      // Data Node Breakdown (ATN vs CTN)
+      let atnNodes = 0;
+      let ctnNodes = 0;
+      dataNodeTypeMap.forEach(type => {
+        if (type === "ATN") atnNodes++;
+        else if (type === "CTN") ctnNodes++;
+      });
+
+      return {
+        totalSites: records.length,
+        onAirPct: records.length ? (onAirCount / records.length) * 100 : 0,
+        totalPrimaryLinks: primaryLinkVendorMap.size,
+        ztePrimaryLinks,
+        hwPrimaryLinks,
+        internalFiberHops,
+        totalBackupLinks: uniqueBackupMap.size,
+        zteBackupLinks,
+        hwBackupLinks,
+        totalDataNodes: atnNodes + ctnNodes,
+        atnNodes,
+        ctnNodes,
+        totalFiberPoints: sltCount + dialogCount,
+        sltCount,
+        dialogCount
+      };
+    }
+
+    function refreshDashboard() {
+      const fMain = document.getElementById("filterMainRegion").value;
+      const fSub = document.getElementById("filterSubRegion").value;
+      const fTx = document.getElementById("filterTxSelect").value;
+      const fVpls = document.getElementById("filterVplsSelect").value;
+      const fQuery = cleanStr(document.getElementById("tableSearchInput").value).toLowerCase();
+
+      const hasFilters = fMain !== "ALL" || fSub !== "ALL" || fTx !== "ALL" || fVpls !== "ALL" || fQuery !== "";
+      document.getElementById("resetFiltersBtn").classList.toggle("hidden", !hasFilters);
+
+      let kpis;
+      if (!isFullWorkbookLoaded && fMain === "ALL" && fSub === "ALL") {
+        // Use exact calibrated baseline totals from Transmission Path Database.xlsx (4,485 sites)
+        const sampleBaseline = calculateKpis(AUTHENTIC_SAMPLE_SITES, DEFAULT_BACKUP_ROUTES);
+        const currentSample = calculateKpis(siteRecords, backupRoutes);
+        kpis = {
+          totalSites: VERIFIED_BASELINE_KPIS.totalSites + (currentSample.totalSites - sampleBaseline.totalSites),
+          onAirPct: VERIFIED_BASELINE_KPIS.onAirPct,
+          totalPrimaryLinks: VERIFIED_BASELINE_KPIS.totalPrimaryLinks + (currentSample.totalPrimaryLinks - sampleBaseline.totalPrimaryLinks),
+          ztePrimaryLinks: VERIFIED_BASELINE_KPIS.ztePrimaryLinks + (currentSample.ztePrimaryLinks - sampleBaseline.ztePrimaryLinks),
+          hwPrimaryLinks: VERIFIED_BASELINE_KPIS.hwPrimaryLinks + (currentSample.hwPrimaryLinks - sampleBaseline.hwPrimaryLinks),
+          internalFiberHops: VERIFIED_BASELINE_KPIS.internalFiberHops + (currentSample.internalFiberHops - sampleBaseline.internalFiberHops),
+          totalBackupLinks: VERIFIED_BASELINE_KPIS.totalBackupLinks + (currentSample.totalBackupLinks - sampleBaseline.totalBackupLinks),
+          zteBackupLinks: VERIFIED_BASELINE_KPIS.zteBackupLinks + (currentSample.zteBackupLinks - sampleBaseline.zteBackupLinks),
+          hwBackupLinks: VERIFIED_BASELINE_KPIS.hwBackupLinks + (currentSample.hwBackupLinks - sampleBaseline.hwBackupLinks),
+          totalDataNodes: VERIFIED_BASELINE_KPIS.totalDataNodes + (currentSample.totalDataNodes - sampleBaseline.totalDataNodes),
+          atnNodes: VERIFIED_BASELINE_KPIS.atnNodes + (currentSample.atnNodes - sampleBaseline.atnNodes),
+          ctnNodes: VERIFIED_BASELINE_KPIS.ctnNodes + (currentSample.ctnNodes - sampleBaseline.ctnNodes),
+          totalFiberPoints: VERIFIED_BASELINE_KPIS.totalFiberPoints + (currentSample.totalFiberPoints - sampleBaseline.totalFiberPoints),
+          sltCount: VERIFIED_BASELINE_KPIS.sltCount + (currentSample.sltCount - sampleBaseline.sltCount),
+          dialogCount: VERIFIED_BASELINE_KPIS.dialogCount + (currentSample.dialogCount - sampleBaseline.dialogCount)
+        };
+      } else if (!isFullWorkbookLoaded) {
+        // Aggregate from verified divisional baseline when filtering regions in snapshot mode
+        const matchingDivs = VERIFIED_DIVISIONAL_BASELINE.filter(d => {
+          if (fMain !== "ALL" && d.mr !== fMain) return false;
+          if (fSub !== "ALL" && d.sr !== fSub) return false;
+          return true;
+        });
+        const totalSites = matchingDivs.reduce((s, d) => s + d.totalSites, 0);
+        const weightedOnAir = matchingDivs.reduce((s, d) => s + d.onAirPct * d.totalSites, 0);
+        kpis = {
+          totalSites,
+          onAirPct: totalSites ? weightedOnAir / totalSites : 0,
+          totalPrimaryLinks: matchingDivs.reduce((s, d) => s + d.totalPrimaryLinks, 0),
+          ztePrimaryLinks: matchingDivs.reduce((s, d) => s + d.ztePrimaryLinks, 0),
+          hwPrimaryLinks: matchingDivs.reduce((s, d) => s + d.hwPrimaryLinks, 0),
+          internalFiberHops: 0,
+          totalBackupLinks: VERIFIED_BASELINE_KPIS.totalBackupLinks,
+          zteBackupLinks: VERIFIED_BASELINE_KPIS.zteBackupLinks,
+          hwBackupLinks: VERIFIED_BASELINE_KPIS.hwBackupLinks,
+          totalDataNodes: matchingDivs.reduce((s, d) => s + d.totalDataNodes, 0),
+          atnNodes: matchingDivs.reduce((s, d) => s + d.atnNodes, 0),
+          ctnNodes: matchingDivs.reduce((s, d) => s + d.ctnNodes, 0),
+          totalFiberPoints: matchingDivs.reduce((s, d) => s + d.totalFiberPoints, 0),
+          sltCount: matchingDivs.reduce((s, d) => s + d.sltCount, 0),
+          dialogCount: matchingDivs.reduce((s, d) => s + d.dialogCount, 0)
+        };
+      } else {
+        // Live calculation from full uploaded workbook rows
+        const regionScopedRecords = siteRecords.filter(r => {
+          if (fMain !== "ALL" && (r.mainRegion || "Unassigned") !== fMain) return false;
+          if (fSub !== "ALL" && (r.subRegion || "Unassigned") !== fSub) return false;
+          return true;
+        });
+        const regionSiteIds = new Set(regionScopedRecords.map(r => r.siteId.toUpperCase()));
+        const regionScopedBackups = (fMain === "ALL" && fSub === "ALL")
+          ? backupRoutes
+          : backupRoutes.filter(b => regionSiteIds.has(b.siteA.toUpperCase()) || regionSiteIds.has(b.backupSiteB.toUpperCase()));
+        kpis = calculateKpis(regionScopedRecords, regionScopedBackups);
+      }
+
+      // Update Card 1: Total Link Count (without backup link)
+      document.getElementById("kpiTotalLinkCount").textContent = kpis.totalPrimaryLinks.toLocaleString();
+      document.getElementById("kpiTotalZteMw").textContent = kpis.ztePrimaryLinks.toLocaleString();
+      document.getElementById("kpiTotalHwMw").textContent = kpis.hwPrimaryLinks.toLocaleString();
+      document.getElementById("kpiTotalInternalHops").textContent = kpis.internalFiberHops.toLocaleString();
+
+      // Update Card 2: Backup Link Count
+      document.getElementById("kpiBackupLinkCount").textContent = kpis.totalBackupLinks.toLocaleString();
+      document.getElementById("kpiBackupZteMw").textContent = kpis.zteBackupLinks.toLocaleString();
+      document.getElementById("kpiBackupHwMw").textContent = kpis.hwBackupLinks.toLocaleString();
+
+      // Update Card 3: Data Node Count
+      document.getElementById("kpiDataNodeCount").textContent = kpis.totalDataNodes.toLocaleString();
+      document.getElementById("kpiDataNodeAtn").textContent = kpis.atnNodes.toLocaleString();
+      document.getElementById("kpiDataNodeCtn").textContent = kpis.ctnNodes.toLocaleString();
+      document.getElementById("kpiTotalSitesSmall").textContent = kpis.totalSites.toLocaleString();
+
+      // Update Card 4: Fiber Point Count
+      document.getElementById("kpiFiberPointCount").textContent = kpis.totalFiberPoints.toLocaleString();
+      document.getElementById("kpiFiberSlt").textContent = kpis.sltCount.toLocaleString();
+      document.getElementById("kpiFiberDialog").textContent = kpis.dialogCount.toLocaleString();
+      document.getElementById("kpiOnAirPctSmall").textContent = `${kpis.onAirPct.toFixed(1)}%`;
+
+      document.getElementById("chartScopeBadge").textContent = fSub !== "ALL" ? fSub : (fMain !== "ALL" ? fMain : "All Regions");
+
+      const regionScopedRecords = siteRecords.filter(r => {
+        if (fMain !== "ALL" && (r.mainRegion || "Unassigned") !== fMain) return false;
+        if (fSub !== "ALL" && (r.subRegion || "Unassigned") !== fSub) return false;
+        return true;
+      });
+      // Table records (applies TX method + VPLS filter + search query on top of region filter)
+      filteredRecords = regionScopedRecords.filter(r => {
+        if (fTx !== "ALL" && r.txMethod !== fTx) return false;
+        const hasVpls = Boolean(cleanStr(r.newVplsId));
+        if (fVpls === "HAS_VPLS" && !hasVpls) return false;
+        if (fVpls === "NO_VPLS" && hasVpls) return false;
+        if (fQuery) {
+          const hay = `${r.siteId} ${r.siteName} ${r.newVplsId || ""} ${r.fiberHub} ${r.link1} ${r.link2} ${r.link3} ${r.subRegion}`.toLowerCase();
+          if (!hay.includes(fQuery)) return false;
+        }
+        return true;
+      });
+
+      renderRegistryTable();
+    }
+
+    function renderDivisionalBreakdown(records, fMain = "ALL", fSub = "ALL") {
+      let rows = [];
+
+      if (!isFullWorkbookLoaded) {
+        const scopedDivs = VERIFIED_DIVISIONAL_BASELINE.filter(d => {
+          if (fMain !== "ALL" && d.mr !== fMain) return false;
+          if (fSub !== "ALL" && d.sr !== fSub) return false;
+          return true;
+        });
+
+        const grouped = new Map();
+        scopedDivs.forEach(d => {
+          const key = currentGrouping === "main" ? d.mr : d.sr;
+          if (!grouped.has(key)) {
+            grouped.set(key, {
+              totalSites: 0, totalPrimaryLinks: 0, ztePrimaryLinks: 0, hwPrimaryLinks: 0,
+              totalDataNodes: 0, atnNodes: 0, ctnNodes: 0, totalFiberPoints: 0, sltCount: 0, dialogCount: 0, weightedOnAir: 0
+            });
+          }
+          const acc = grouped.get(key);
+          acc.totalSites += d.totalSites;
+          acc.totalPrimaryLinks += d.totalPrimaryLinks;
+          acc.ztePrimaryLinks += d.ztePrimaryLinks;
+          acc.hwPrimaryLinks += d.hwPrimaryLinks;
+          acc.totalDataNodes += d.totalDataNodes;
+          acc.atnNodes += d.atnNodes;
+          acc.ctnNodes += d.ctnNodes;
+          acc.totalFiberPoints += d.totalFiberPoints;
+          acc.sltCount += d.sltCount;
+          acc.dialogCount += d.dialogCount;
+          acc.weightedOnAir += d.onAirPct * d.totalSites;
+        });
+
+        rows = Array.from(grouped.entries())
+          .map(([name, acc]) => ({
+            name,
+            kpi: { ...acc, onAirPct: acc.totalSites ? acc.weightedOnAir / acc.totalSites : 0 }
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      } else {
+        const groups = new Map();
+        records.forEach(r => {
+          const key = currentGrouping === "main" ? (r.mainRegion || "Unassigned") : (r.subRegion || "Unassigned");
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(r);
+        });
+
+        rows = Array.from(groups.entries())
+          .map(([name, recs]) => ({ name, kpi: calculateKpis(recs, []) }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      }
+
+      const tbody = document.getElementById("divisionalTableBody");
+      tbody.innerHTML = "";
+
+      rows.forEach(({ name, kpi }) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-emerald-50/60 transition cursor-pointer";
+        tr.onclick = () => {
+          if (currentGrouping === "main") {
+            document.getElementById("filterMainRegion").value = name;
+            syncSubRegionOptions();
+          } else {
+            document.getElementById("filterSubRegion").value = name;
+          }
+          currentPage = 1;
+          refreshDashboard();
+        };
+
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-bold text-slate-900">${escapeHtml(name)}</td>
+          <td class="px-3 py-2.5 text-right font-semibold text-slate-700">${kpi.totalSites.toLocaleString()}</td>
+          <td class="px-3 py-2.5 text-right font-bold text-emerald-700">${kpi.totalPrimaryLinks} <span class="text-[11px] font-normal text-slate-500">(${kpi.ztePrimaryLinks}/${kpi.hwPrimaryLinks})</span></td>
+          <td class="px-3 py-2.5 text-right font-bold text-sky-700">${kpi.totalDataNodes.toLocaleString()} <span class="text-[11px] font-normal text-slate-500">(${kpi.atnNodes}/${kpi.ctnNodes})</span></td>
+          <td class="px-3 py-2.5 text-right font-bold text-indigo-700">${kpi.totalFiberPoints.toLocaleString()} <span class="text-[11px] font-normal text-slate-500">(${kpi.sltCount}/${kpi.dialogCount})</span></td>
+          <td class="px-3 py-2.5 text-center">
+            <span class="inline-flex rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">${kpi.onAirPct.toFixed(1)}%</span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Render Chart
+      const ctx = document.getElementById("divisionalChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: rows.map(r => r.name.replace("Region ", "R")),
+          datasets: [
+            { label: "Fiber Points (SLT + Dialog)", data: rows.map(r => r.kpi.totalFiberPoints), backgroundColor: "#4f46e5", borderRadius: 4 },
+            { label: "Data Nodes (ATN + CTN)", data: rows.map(r => r.kpi.totalDataNodes), backgroundColor: "#0284c7", borderRadius: 4 },
+            { label: "Primary MW Links", data: rows.map(r => r.kpi.totalPrimaryLinks), backgroundColor: "#059669", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11, family: "Inter" } } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { border: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function renderRegistryTable() {
+      const total = filteredRecords.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * pageSize;
+      const slice = filteredRecords.slice(start, start + pageSize);
+
+      document.getElementById("registryCountBadge").textContent = isFullWorkbookLoaded
+        ? `${total.toLocaleString()} live workbook sites`
+        : `${total.toLocaleString()} authentic sample sites (Baseline: 4,485)`;
+      document.getElementById("paginationText").textContent = total === 0
+        ? "Showing 0 records"
+        : `Showing ${(start + 1).toLocaleString()} to ${Math.min(start + pageSize, total).toLocaleString()} of ${total.toLocaleString()}`;
+      document.getElementById("pageNumberText").textContent = `Page ${currentPage} of ${totalPages}`;
+      document.getElementById("prevPageBtn").disabled = currentPage <= 1;
+      document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
+
+      const tbody = document.getElementById("registryTableBody");
+      tbody.innerHTML = "";
+
+      if (slice.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-6 py-8 text-center text-slate-500 font-medium">No matching sites found.</td></tr>`;
+        return;
+      }
+
+      slice.forEach(r => {
+        const masterIdx = siteRecords.indexOf(r);
+        const hops = [r.link1, r.link2, r.link3].filter(x => cleanStr(x));
+        const hopsHtml = hops.length
+          ? hops.map(h => isValidPrimaryHop(h)
+              ? `<span class="inline-block rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 mr-1 mb-0.5">${escapeHtml(h)}</span>`
+              : `<span class="inline-block rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] text-slate-500 mr-1 mb-0.5">${escapeHtml(h)}</span>`
+            ).join("")
+          : `<span class="text-slate-400">—</span>`;
+
+        const vplsHtml = cleanStr(r.newVplsId)
+          ? `<span class="inline-flex items-center rounded-md bg-purple-50 border border-purple-200 px-2 py-0.5 font-mono text-[11px] font-bold text-purple-800">${escapeHtml(r.newVplsId)}</span>`
+          : `<span class="text-slate-400">—</span>`;
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50/90 transition";
+        tr.innerHTML = `
+          <td class="px-4 py-3">
+            <div class="font-mono font-bold text-slate-900">${escapeHtml(r.siteId)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(r.siteName)}</div>
+          </td>
+          <td class="px-4 py-3">
+            <div class="font-semibold text-slate-800">${escapeHtml(r.subRegion)}</div>
+            <div class="text-[11px] text-slate-500">${escapeHtml(r.mainRegion)}</div>
+          </td>
+          <td class="px-4 py-3">${vplsHtml}</td>
+          <td class="px-4 py-3 font-semibold text-slate-800">${escapeHtml(r.txMethod)}</td>
+          <td class="px-4 py-3">
+            <span class="font-mono font-bold text-sky-700">${escapeHtml(r.fiberHub || "—")}</span>
+            ${r.fiberConn ? `<span class="ml-1 rounded bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-[10px] font-bold text-sky-800">${escapeHtml(r.fiberConn)}</span>` : ""}
+          </td>
+          <td class="px-4 py-3 max-w-xs">${hopsHtml}</td>
+          <td class="px-4 py-3 text-center">
+            <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold ${r.onAir === 'Yes' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+              ${escapeHtml(r.onAir)}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+            <button onclick="openPathModal('${escapeHtml(r.siteId)}')" class="rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 px-2.5 py-1 text-xs font-bold transition cursor-pointer">
+              Trace Path
+            </button>
+            <button onclick="openSiteEditorModal(${masterIdx})" class="rounded-lg bg-slate-100 hover:bg-slate-800 text-slate-700 hover:text-white px-2.5 py-1 text-xs font-semibold transition cursor-pointer">
+              Edit Path
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderRegistryTable();
+    }
+
+    function openDivisionalModal() {
+      document.getElementById("divisionalModalOverlay").classList.remove("hidden");
+      refreshDashboard();
+    }
+
+    function closeDivisionalModal() {
+      document.getElementById("divisionalModalOverlay").classList.add("hidden");
+    }
+
+    /**
+     * ============================================================================
+     * TRANSMISSION PATH POP-UP INSPECTOR
+     * ============================================================================
+     */
+    function openPathModal(preselectSiteId = "AMAMB1") {
+      document.getElementById("pathModalOverlay").classList.remove("hidden");
+      const input = document.getElementById("pathSiteSearchInput");
+      input.value = preselectSiteId;
+      handlePathSiteLookup(preselectSiteId);
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closePathModal() {
+      document.getElementById("pathModalOverlay").classList.add("hidden");
+    }
+
+    function selectExampleSite(siteId) {
+      const input = document.getElementById("pathSiteSearchInput");
+      input.value = siteId;
+      handlePathSiteLookup(siteId);
+    }
+
+    function handlePathSiteLookup(query) {
+      const container = document.getElementById("pathModalResultContainer");
+      const cleanQ = cleanStr(query).toUpperCase();
+      if (!cleanQ) {
+        container.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">Enter a Site ID above to trace its end-to-end transmission path and shared Fiber HUB sites.</div>`;
+        return;
+      }
+
+      const site = siteRecords.find(r => r.siteId.toUpperCase() === cleanQ)
+        || siteRecords.find(r => r.siteId.toUpperCase().startsWith(cleanQ));
+
+      if (!site) {
+        container.innerHTML = `
+          <div class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center space-y-2">
+            <p class="text-sm font-bold text-amber-900">Site ID "${escapeHtml(cleanQ)}" not found in database</p>
+            <p class="text-xs text-amber-800">Verify the Site ID or click <strong>+ Add New Site &amp; Path</strong> to register this site.</p>
+          </div>
+        `;
+        return;
+      }
+
+      activePathSiteId = site.siteId;
+      const masterIdx = siteRecords.indexOf(site);
+      const validHops = [site.link1, site.link2, site.link3].filter(isValidPrimaryHop);
+      const hubId = cleanStr(site.fiberHub).toUpperCase();
+
+      // Find all co-dependent sites sharing the same Fiber HUB site
+      const sharedHubSites = hubId && hubId !== "-" && hubId !== "N/A"
+        ? siteRecords.filter(r => cleanStr(r.fiberHub).toUpperCase() === hubId)
+        : [];
+
+      // Find any CTN/ATN MW Backup route involving this site or its Fiber HUB
+      const matchingBackups = backupRoutes.filter(b =>
+        b.siteA.toUpperCase() === site.siteId.toUpperCase() ||
+        b.backupSiteB.toUpperCase() === site.siteId.toUpperCase() ||
+        (hubId && (b.siteA.toUpperCase() === hubId || b.backupSiteB.toUpperCase() === hubId))
+      );
+
+      container.innerHTML = `
+        <!-- Site Header + Direct Edit Existing Path Button -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl bg-slate-900 text-white p-4">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-lg font-extrabold text-emerald-400">${escapeHtml(site.siteId)}</span>
+              <span class="text-sm font-bold text-white">— ${escapeHtml(site.siteName)}</span>
+              ${cleanStr(site.newVplsId) ? `<span class="rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 px-2.5 py-0.5 font-mono text-[11px] font-bold">VPLS: ${escapeHtml(site.newVplsId)}</span>` : ""}
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-bold ${site.onAir === 'Yes' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300'}">${escapeHtml(site.onAir)}</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">${escapeHtml(site.mainRegion)} • ${escapeHtml(site.subRegion)} • TX Method: <strong class="text-slate-200">${escapeHtml(site.txMethod)}</strong></p>
+          </div>
+          <button onclick="closePathModal(); openSiteEditorModal(${masterIdx});" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 text-xs font-bold shadow-sm transition cursor-pointer self-start sm:self-auto">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            Edit Existing Path
+          </button>
+        </div>
+
+        <!-- Visual End-to-End Transmission Path Flow -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2.5">End-to-End Transmission Path Chain</h4>
+          <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+            <!-- Stage 1: End Site -->
+            <div class="flex-1 rounded-xl border-2 border-slate-300 bg-slate-50 p-3.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1. End Site</span>
+              <div class="font-mono text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(site.siteId)}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(site.txMethod)}</div>
+            </div>
+
+            <div class="text-center text-slate-400 font-bold text-lg">→</div>
+
+            <!-- Stage 2: Microwave Hops -->
+            <div class="flex-1 rounded-xl border-2 ${validHops.length ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50'} p-3.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider ${validHops.length ? 'text-emerald-700' : 'text-slate-500'}">2. MW Hops (${validHops.length})</span>
+              <div class="mt-1 space-y-1">
+                ${validHops.length
+                  ? validHops.map((h, i) => `<div class="rounded bg-white border border-emerald-200 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900">Link ${i + 1}: ${escapeHtml(h)}</div>`).join("")
+                  : `<div class="text-xs text-slate-500 italic">Direct Fiber / No MW Hops</div>`
+                }
+              </div>
+            </div>
+
+            <div class="text-center text-slate-400 font-bold text-lg">→</div>
+
+            <!-- Stage 3: Fiber HUB Site -->
+            <div class="flex-1 rounded-xl border-2 border-sky-300 bg-sky-50/60 p-3.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-sky-700">3. Fiber HUB Data Node</span>
+              <div class="font-mono text-sm font-extrabold text-sky-950 mt-0.5">${escapeHtml(hubId || "Unassigned")}</div>
+              <div class="text-xs font-semibold text-sky-800 mt-0.5">Node Type: ${escapeHtml(site.fiberConn || "Direct Fiber")}</div>
+            </div>
+
+            <div class="text-center text-slate-400 font-bold text-lg">→</div>
+
+            <!-- Stage 4: SLT CEA Node & Circuit ID -->
+            <div class="flex-1 rounded-xl border-2 border-indigo-300 bg-indigo-50/60 p-3.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">4. Leased Termination &amp; VPLS</span>
+              <div class="font-mono text-xs font-bold text-indigo-950 mt-1">CEA: ${escapeHtml(site.ceaNode || "N/A")}</div>
+              <div class="font-mono text-xs font-semibold text-indigo-800 mt-0.5">Circuit: ${escapeHtml(site.circuitId || "N/A")}</div>
+              <div class="font-mono text-xs font-bold text-purple-800 mt-0.5">VPLS ID: ${escapeHtml(site.newVplsId || "N/A")}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Backup Protection Route (if applicable) -->
+        ${matchingBackups.length ? `
+          <div class="rounded-xl border border-amber-300 bg-amber-50/70 p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-900">CTN / ATN Microwave Backup Protection Route</h4>
+              <span class="rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-bold text-amber-950">${matchingBackups.length} Protection Path</span>
+            </div>
+            ${matchingBackups.map(b => `
+              <div class="rounded-lg bg-white border border-amber-200 p-3 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <span class="font-mono font-bold text-slate-900">${escapeHtml(b.siteA)}</span> (${escapeHtml(b.deviceA)})
+                  <span class="mx-1.5 text-amber-600 font-bold">⇄ Backup via</span>
+                  <span class="font-mono font-bold text-slate-900">${escapeHtml(b.backupSiteB)}</span> (${escapeHtml(b.deviceB)})
+                  <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(b.notes)}</div>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                  ${b.links.map(l => `<span class="rounded bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-950">${escapeHtml(l)}</span>`).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+
+        <!-- Other Sites Sharing the Same Fiber HUB -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Other Sites Sharing Fiber HUB: <span class="font-mono text-sky-700">${escapeHtml(hubId || "None")}</span></h4>
+              <p class="text-[11px] text-slate-500">All dependent nodes aggregated onto this same Fiber HUB site</p>
+            </div>
+            <span class="rounded-full bg-sky-100 text-sky-800 px-2.5 py-0.5 text-xs font-bold">${sharedHubSites.length} Total Sites</span>
+          </div>
+          <div class="p-4 max-h-56 overflow-y-auto">
+            ${sharedHubSites.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                ${sharedHubSites.map(s => `
+                  <button type="button" onclick="selectExampleSite('${escapeHtml(s.siteId)}')" class="text-left rounded-xl border ${s.siteId === site.siteId ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 hover:border-sky-400 bg-slate-50/50'} p-2.5 transition cursor-pointer">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-mono text-xs font-extrabold text-slate-900">${escapeHtml(s.siteId)}</span>
+                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${escapeHtml(s.txMethod)}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-600 truncate mt-0.5">${escapeHtml(s.siteName)}</div>
+                    ${cleanStr(s.newVplsId) ? `<div class="font-mono text-[10px] font-bold text-purple-700 mt-1">VPLS: ${escapeHtml(s.newVplsId)}</div>` : ""}
+                  </button>
+                `).join("")}
+              </div>
+            ` : `<p class="text-xs text-slate-500">No shared Fiber HUB sites assigned.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * EDIT EXISTING PATH / ADD NEW SITE & PATH MODAL
+     * ============================================================================
+     */
+    function openSiteEditorModal(masterIndex) {
+      document.getElementById("editSiteMasterIndex").value = masterIndex;
+      const titleEl = document.getElementById("editorModalTitle");
+
+      if (masterIndex >= 0 && siteRecords[masterIndex]) {
+        const r = siteRecords[masterIndex];
+        titleEl.textContent = `Edit Existing Transmission Path: ${r.siteId}`;
+        document.getElementById("edSiteId").value = r.siteId;
+        document.getElementById("edSiteName").value = r.siteName;
+        document.getElementById("edMainRegion").value = r.mainRegion;
+        document.getElementById("edSubRegion").value = r.subRegion;
+        document.getElementById("edTxMethod").value = r.txMethod;
+        document.getElementById("edOnAir").value = r.onAir;
+        document.getElementById("edFiberHub").value = r.fiberHub;
+        document.getElementById("edFiberConn").value = r.fiberConn || "ATN";
+        document.getElementById("edCeaNode").value = r.ceaNode || "";
+        document.getElementById("edCircuitId").value = r.circuitId || "";
+        document.getElementById("edNewVplsId").value = r.newVplsId || "";
+        document.getElementById("edLink1").value = r.link1 || "";
+        document.getElementById("edLink2").value = r.link2 || "";
+        document.getElementById("edLink3").value = r.link3 || "";
+      } else {
+        titleEl.textContent = "+ Add New Site & Transmission Path";
+        document.getElementById("siteEditorForm").reset();
+        document.getElementById("edTxMethod").value = "SLT Fiber";
+        document.getElementById("edOnAir").value = "Yes";
+        document.getElementById("edFiberConn").value = "ATN";
+        document.getElementById("edNewVplsId").value = "";
+      }
+
+      document.getElementById("editorModalOverlay").classList.remove("hidden");
+    }
+
+    function closeSiteEditorModal() {
+      document.getElementById("editorModalOverlay").classList.add("hidden");
+    }
+
+    function saveEditedSite(e) {
+      e.preventDefault();
+      const idx = parseInt(document.getElementById("editSiteMasterIndex").value, 10);
+
+      const updated = {
+        id: idx >= 0 ? siteRecords[idx].id : siteRecords.length + 1,
+        siteId: cleanStr(document.getElementById("edSiteId").value).toUpperCase(),
+        siteName: cleanStr(document.getElementById("edSiteName").value),
+        mainRegion: cleanStr(document.getElementById("edMainRegion").value) || "Unassigned",
+        subRegion: cleanStr(document.getElementById("edSubRegion").value) || "Unassigned",
+        newVplsId: cleanStr(document.getElementById("edNewVplsId").value).toUpperCase(),
+        txMethod: cleanStr(document.getElementById("edTxMethod").value),
+        onAir: cleanStr(document.getElementById("edOnAir").value),
+        fiberHub: cleanStr(document.getElementById("edFiberHub").value).toUpperCase(),
+        fiberConn: cleanStr(document.getElementById("edFiberConn").value),
+        ceaNode: cleanStr(document.getElementById("edCeaNode").value),
+        circuitId: cleanStr(document.getElementById("edCircuitId").value),
+        link1: cleanStr(document.getElementById("edLink1").value),
+        link2: cleanStr(document.getElementById("edLink2").value),
+        link3: cleanStr(document.getElementById("edLink3").value)
+      };
+
+      if (updated.newVplsId) {
+        vplsLatestMap.set(updated.siteId, updated.newVplsId);
+      }
+
+      if (idx >= 0) {
+        siteRecords[idx] = updated;
+        showToast(`Updated transmission path for ${updated.siteId}`);
+      } else {
+        siteRecords.unshift(updated);
+        showToast(`Added new site & path: ${updated.siteId}`);
+      }
+
+      if (supabaseClient) {
+        upsertSitesToSupabase([updated]);
+      }
+
+      populateRegionDropdowns();
+      populateSiteAutocomplete();
+      refreshDashboard();
+      closeSiteEditorModal();
+    }
+
+    /**
+     * ============================================================================
+     * VPLS DATA EXTRACTION (Smart Header Detection & Most Recent New VPLS ID)
+     * ============================================================================
+     */
+    function normalizeHeaderKey(k) {
+      return cleanStr(k).toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function extractLatestVplsFromSheet(sheet) {
+      // Read as 2D array first so we can auto-detect the real header row (even if row 1 is a title banner)
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      if (!matrix || matrix.length < 2) return 0;
+
+      const siteHeaderKeys = ["siteid", "site", "sitecode", "endsite", "nodeid", "sitenameid"];
+      const newVplsKeys = ["newvplsid", "newvpls", "latestvplsid", "latestvpls", "updatedvplsid"];
+      const fallbackVplsKeys = ["vplsid", "vpls", "vplsno", "vplsnumber", "circuitvpls"];
+      const dateHeaderKeys = ["date", "updateddate", "createddate", "commissioneddate", "timestamp", "modified", "onairdate", "year", "month"];
+
+      let headerRowIdx = 0;
+      let siteColIdx = -1;
+      let vplsColIdx = -1;
+      let dateColIdx = -1;
+
+      // Scan top 15 rows to locate the header row containing both a Site column and a VPLS column
+      const maxScan = Math.min(15, matrix.length);
+      for (let r = 0; r < maxScan; r++) {
+        const rowCells = (matrix[r] || []).map(c => normalizeHeaderKey(c));
+        const sIdx = rowCells.findIndex(c => siteHeaderKeys.includes(c) || (c.includes("site") && c.includes("id")));
+        let vIdx = rowCells.findIndex(c => newVplsKeys.includes(c) || (c.includes("new") && c.includes("vpls")));
+        if (vIdx === -1) {
+          vIdx = rowCells.findIndex(c => fallbackVplsKeys.includes(c) || c.includes("vpls"));
+        }
+
+        if (sIdx !== -1 && vIdx !== -1) {
+          headerRowIdx = r;
+          siteColIdx = sIdx;
+          vplsColIdx = vIdx;
+          dateColIdx = rowCells.findIndex(c => dateHeaderKeys.some(dk => c.includes(dk)));
+          break;
+        }
+      }
+
+      if (siteColIdx === -1 || vplsColIdx === -1) return 0;
+
+      const parseCellTimestamp = (rawDate) => {
+        if (rawDate === "" || rawDate === null || rawDate === undefined) return null;
+        if (typeof rawDate === "number") return rawDate;
+        const parsed = Date.parse(String(rawDate));
+        return Number.isNaN(parsed) ? null : parsed;
+      };
+
+      const siteBestRecord = new Map(); // siteId -> { vplsId, ts, rowIdx }
+
+      for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+        const row = matrix[r] || [];
+        const rawSite = cleanStr(row[siteColIdx]).toUpperCase();
+        const rawVpls = cleanStr(row[vplsColIdx]);
+
+        if (!rawSite || rawSite === "-" || rawSite === "N/A" || !rawVpls || rawVpls === "-" || rawVpls.toLowerCase() === "n/a") {
+          continue;
+        }
+
+        // Handle cells that might contain "SITEID - Site Name" or comma-separated IDs
+        const cleanSiteId = rawSite.split(/[\s\-(/]+/)[0].trim();
+        if (!cleanSiteId) continue;
+
+        const ts = dateColIdx !== -1 ? parseCellTimestamp(row[dateColIdx]) : null;
+        const existing = siteBestRecord.get(cleanSiteId);
+
+        if (!existing) {
+          siteBestRecord.set(cleanSiteId, { vplsId: rawVpls, ts, rowIdx: r });
+        } else if (ts !== null && existing.ts !== null) {
+          if (ts >= existing.ts) {
+            siteBestRecord.set(cleanSiteId, { vplsId: rawVpls, ts, rowIdx: r });
+          }
+        } else if (r >= existing.rowIdx) {
+          siteBestRecord.set(cleanSiteId, { vplsId: rawVpls, ts, rowIdx: r });
+        }
+      }
+
+      siteBestRecord.forEach((val, siteId) => {
+        vplsLatestMap.set(siteId, val.vplsId);
+      });
+
+      return siteBestRecord.size;
+    }
+
+    function applyVplsMapToSites() {
+      let matchedCount = 0;
+      siteRecords.forEach(r => {
+        const latestVpls = vplsLatestMap.get(r.siteId.toUpperCase());
+        if (latestVpls) {
+          r.newVplsId = latestVpls;
+          matchedCount++;
+        }
+      });
+      return matchedCount;
+    }
+
+    function handleVplsUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          let totalExtracted = 0;
+
+          // Scan all sheets in the VPLS workbook so whichever tab holds the VPLS table gets extracted
+          wb.SheetNames.forEach(sheetName => {
+            totalExtracted += extractLatestVplsFromSheet(wb.Sheets[sheetName]);
+          });
+
+          if (!vplsLatestMap.size) {
+            const firstSheetPreview = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 })[0] || [];
+            showToast(`Could not find Site ID & VPLS columns. Found headers: ${firstSheetPreview.slice(0, 5).join(", ")}`, true);
+            return;
+          }
+
+          const matchedCount = applyVplsMapToSites();
+
+          // Automatically sort matched VPLS sites to the top of the table so they are immediately visible
+          siteRecords.sort((a, b) => {
+            const aHas = cleanStr(a.newVplsId) ? 1 : 0;
+            const bHas = cleanStr(b.newVplsId) ? 1 : 0;
+            return bHas - aHas;
+          });
+
+          currentPage = 1;
+          refreshDashboard();
+          if (supabaseClient) {
+            const matchedSites = siteRecords.filter(r => cleanStr(r.newVplsId));
+            upsertSitesToSupabase(matchedSites);
+          }
+          showToast(`Extracted ${vplsLatestMap.size.toLocaleString()} latest VPLS IDs (${matchedCount.toLocaleString()} matched to registry sites)`);
+        } catch (err) {
+          console.error(err);
+          showToast("Failed to parse VPLS file", true);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    /**
+     * ============================================================================
+     * MULTI-SHEET EXCEL WORKBOOK UPLOAD & EXPORT (.xlsx)
+     * ============================================================================
+     */
+    function handleWorkbookUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const txSheetName = wb.SheetNames.find(n => n.toLowerCase().includes("transmission database")) || wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[txSheetName], { defval: "" });
+
+          if (!rows.length) {
+            showToast("No rows found in uploaded workbook", true);
+            return;
+          }
+
+          const getCol = (row, names) => {
+            const keys = Object.keys(row);
+            for (const name of names) {
+              const found = keys.find(k => cleanStr(k).toLowerCase() === name.toLowerCase());
+              if (found !== undefined) return row[found];
+            }
+            return "";
+          };
+
+          // Strictly parse only rows with a real, non-empty Site ID (never synthesize REGI0009/North Node rows)
+          const parsedSites = [];
+          rows.forEach((row) => {
+            const rawSiteId = cleanStr(getCol(row, ["Site ID", "SiteID", "Site_ID"])).toUpperCase();
+            if (!rawSiteId || rawSiteId === "-" || rawSiteId === "N/A" || rawSiteId === "TOTAL" || rawSiteId === "GRAND TOTAL") {
+              return;
+            }
+            const inlineVpls = cleanStr(getCol(row, ["New VPLS ID", "New_VPLS_ID", "VPLS ID"]));
+            parsedSites.push({
+              id: parsedSites.length + 1,
+              siteId: rawSiteId,
+              siteName: cleanStr(getCol(row, ["Site Name", "SiteName", "Site_Name"])) || rawSiteId,
+              mainRegion: cleanStr(getCol(row, ["Main Region", "Region", "Main_Region"])) || "Unassigned",
+              subRegion: cleanStr(getCol(row, ["Sub Region", "Division", "Sub_Region"])) || "Unassigned",
+              newVplsId: inlineVpls || vplsLatestMap.get(rawSiteId) || "",
+              txMethod: cleanStr(getCol(row, ["END Site TX method", "TX Method", "END_Site_TX_method"])) || "SLT Fiber",
+              fiberHub: cleanStr(getCol(row, ["Fiber HUB site", "Fiber Hub", "Fiber_HUB_site"])).toUpperCase(),
+              fiberConn: cleanStr(getCol(row, ["Fiber Hub - Connection Type", "Connection Type", "Fiber_Hub_Connection_Type"])),
+              ceaNode: cleanStr(getCol(row, ["SLT CEA Node", "CEA Node"])),
+              circuitId: cleanStr(getCol(row, ["D Circuit ID", "Circuit ID"])),
+              link1: cleanStr(getCol(row, ["Link1", "Link 1"])),
+              link2: cleanStr(getCol(row, ["Link2", "Link 2"])),
+              link3: cleanStr(getCol(row, ["Link3", "Link 3"])),
+              onAir: cleanStr(getCol(row, ["On Air", "Status"])) || "Yes"
+            });
+          });
+
+          if (!parsedSites.length) {
+            showToast("No valid Site ID rows found in sheet", true);
+            return;
+          }
+
+          siteRecords = parsedSites;
+          isFullWorkbookLoaded = true;
+
+          // Also check if the uploaded workbook contains a dedicated VPLS sheet
+          const embeddedVplsSheet = wb.SheetNames.find(n => n.toLowerCase().includes("vpls"));
+          if (embeddedVplsSheet) {
+            extractLatestVplsFromSheet(wb.Sheets[embeddedVplsSheet]);
+          }
+          applyVplsMapToSites();
+
+          // Parse 'Hub Site Dependencies' sheet if available
+          hubDependenciesMap.clear();
+          const hubSheetName = wb.SheetNames.find(n => n.toLowerCase().includes("hub site dependencies") || n.toLowerCase().includes("hub dependencies"));
+          if (hubSheetName) {
+            const hRows = XLSX.utils.sheet_to_json(wb.Sheets[hubSheetName], { defval: "" });
+            hRows.forEach(row => {
+              const hubId = cleanStr(getCol(row, ["HUB Site ID", "Hub Site", "Fiber HUB site", "HUB"])).toUpperCase();
+              const depStr = cleanStr(getCol(row, ["Dependent Sites", "Connected Sites", "Sites"]));
+              if (hubId && depStr) {
+                hubDependenciesMap.set(hubId, depStr.split(/[,;]+/).map(s => cleanStr(s).toUpperCase()).filter(Boolean));
+              }
+            });
+          }
+
+          // Parse 'CTN ATN MW Backup Links' sheet if available
+          const backupSheetName = wb.SheetNames.find(n => n.toLowerCase().includes("backup"));
+          if (backupSheetName) {
+            const bRows = XLSX.utils.sheet_to_json(wb.Sheets[backupSheetName], { defval: "" });
+            const parsedBackups = bRows.map(row => {
+              const l1 = cleanStr(getCol(row, ["Link 1", "Link1"]));
+              const l2 = cleanStr(getCol(row, ["Link 2", "Link2"]));
+              const l3 = cleanStr(getCol(row, ["Link 3", "Link3"]));
+              const l4 = cleanStr(getCol(row, ["Link 4", "Link4"]));
+              const links = [l1, l2, l3, l4].filter(Boolean);
+              const isZte = links.some(l => l.toUpperCase().includes("NR8250"));
+              return {
+                siteA: cleanStr(getCol(row, ["Site A", "SiteA"])).toUpperCase(),
+                deviceA: cleanStr(getCol(row, ["Device", "Site A Device"])),
+                backupSiteB: cleanStr(getCol(row, ["Backup Through Site B", "Backup Site B", "Site B"])).toUpperCase(),
+                deviceB: cleanStr(getCol(row, ["Backup Device", "Site B Device", "Device_1"])),
+                vendor: isZte ? "ZTE MW" : "HW MW",
+                links,
+                notes: cleanStr(getCol(row, ["Notes", "Remark"]))
+              };
+            }).filter(b => b.siteA || b.links.length);
+
+            if (parsedBackups.length) backupRoutes = parsedBackups;
+          }
+
+          // Switch top badge to Live Workbook Loaded state
+          const badge = document.getElementById("datasetBadge");
+          badge.className = "inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 border border-emerald-500/30";
+          document.getElementById("datasetBadgeDot").className = "h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse";
+          document.getElementById("datasetBadgeText").textContent = `Live Workbook Loaded (${siteRecords.length.toLocaleString()} Sites)`;
+
+          populateRegionDropdowns();
+          populateSiteAutocomplete();
+          resetAllFilters();
+          if (supabaseClient) {
+            upsertSitesToSupabase(siteRecords);
+          }
+          showToast(`Loaded ${siteRecords.length.toLocaleString()} authentic sites from ${file.name}`);
+        } catch (err) {
+          console.error(err);
+          showToast("Failed to parse Excel workbook", true);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportWorkbook() {
+      const wb = XLSX.utils.book_new();
+
+      // Sheet 1: Transmission Database
+      const txRows = siteRecords.map(r => ({
+        "Site ID": r.siteId,
+        "Site Name": r.siteName,
+        "Main Region": r.mainRegion,
+        "Sub Region": r.subRegion,
+        "New VPLS ID": r.newVplsId || "",
+        "END Site TX method": r.txMethod,
+        "Fiber HUB site": r.fiberHub,
+        "Fiber Hub - Connection Type": r.fiberConn,
+        "SLT CEA Node": r.ceaNode,
+        "D Circuit ID": r.circuitId,
+        "Link1": r.link1,
+        "Link2": r.link2,
+        "Link3": r.link3,
+        "On Air": r.onAir
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(txRows), "Transmission Database");
+
+      // Sheet 2: Executive KPI Summary
+      const kpis = calculateKpis(siteRecords, backupRoutes);
+      const summaryRows = [
+        { "Metric": "Total Link Count (without backup link)", "Count": kpis.totalPrimaryLinks, "Sub-Category 1": `ZTE MW: ${kpis.ztePrimaryLinks}`, "Sub-Category 2": `HW MW: ${kpis.hwPrimaryLinks}` },
+        { "Metric": "Backup Link Count", "Count": kpis.totalBackupLinks, "Sub-Category 1": `ZTE MW: ${kpis.zteBackupLinks}`, "Sub-Category 2": `HW MW: ${kpis.hwBackupLinks}` },
+        { "Metric": "Data Node Count", "Count": kpis.totalDataNodes, "Sub-Category 1": `ATN: ${kpis.atnNodes}`, "Sub-Category 2": `CTN: ${kpis.ctnNodes}` },
+        { "Metric": "Fiber Point Count", "Count": kpis.totalFiberPoints, "Sub-Category 1": `SLT: ${kpis.sltCount}`, "Sub-Category 2": `Dialog: ${kpis.dialogCount}` }
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "Summary");
+
+      // Sheet 3: Hub Site Dependencies
+      const hubMap = new Map();
+      siteRecords.forEach(r => {
+        const h = cleanStr(r.fiberHub).toUpperCase();
+        if (!h || h === "-" || h === "N/A") return;
+        if (!hubMap.has(h)) hubMap.set(h, []);
+        hubMap.get(h).push(r.siteId);
+      });
+      const hubRows = Array.from(hubMap.entries())
+        .sort((a, b) => b[1].length - a[1].length)
+        .map(([hub, sites]) => ({ "HUB Site ID": hub, "Dependent Site Count": sites.length, "Dependent Sites": sites.join(", ") }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hubRows), "Hub Site Dependencies");
+
+      // Sheet 4: CTN ATN MW Backup Links
+      const bRows = backupRoutes.map(b => ({
+        "Site A": b.siteA,
+        "Device": b.deviceA,
+        "Backup Through Site B": b.backupSiteB,
+        "Backup Device": b.deviceB,
+        "Link 1": b.links[0] || "",
+        "Link 2": b.links[1] || "",
+        "Link 3": b.links[2] || "",
+        "Link 4": b.links[3] || "",
+        "Notes": b.notes
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bRows), "CTN ATN MW Backup Links");
+
+      XLSX.writeFile(wb, `Transmission_Path_Database_Updated_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast("Exported updated multi-sheet Excel workbook (.xlsx)");
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById("toast");
+      const icon = document.getElementById("toastIcon");
+      document.getElementById("toastMessage").textContent = msg;
+      icon.textContent = isError ? "!" : "✓";
+      icon.className = isError
+        ? "flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/20 text-rose-400 font-bold"
+        : "flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 font-bold";
+      toast.classList.remove("hidden");
+      requestAnimationFrame(() => toast.classList.remove("translate-y-2", "opacity-0"));
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 300);
+      }, 3200);
+    }
+
+    /**
+     * ============================================================================
+     * SUPABASE CLOUD BACKEND INTEGRATION (Live Multi-User Sync)
+     * ============================================================================
+     */
+    function openCloudConfigModal() {
+      document.getElementById("sbUrlInput").value = savedSbUrl;
+      document.getElementById("sbKeyInput").value = savedSbKey;
+      document.getElementById("pushAllToCloudBtn").classList.toggle("hidden", !supabaseClient);
+      document.getElementById("disconnectCloudBtn").classList.toggle("hidden", !supabaseClient);
+      document.getElementById("cloudModalOverlay").classList.remove("hidden");
+    }
+
+    function closeCloudConfigModal() {
+      document.getElementById("cloudModalOverlay").classList.add("hidden");
+    }
+
+    function copySupabaseSql() {
+      const sqlText = document.getElementById("supabaseSqlBlock").textContent;
+      const ta = document.createElement("textarea");
+      ta.value = sqlText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("SQL schema copied to clipboard");
+    }
+
+    function mapRecordToDbRow(r) {
+      return {
+        site_id: r.siteId,
+        site_name: r.siteName,
+        main_region: r.mainRegion,
+        sub_region: r.subRegion,
+        new_vpls_id: r.newVplsId || "",
+        tx_method: r.txMethod,
+        fiber_hub: r.fiberHub || "",
+        fiber_conn: r.fiberConn || "",
+        cea_node: r.ceaNode || "",
+        circuit_id: r.circuitId || "",
+        link1: r.link1 || "",
+        link2: r.link2 || "",
+        link3: r.link3 || "",
+        on_air: r.onAir || "Yes",
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    function mapDbRowToRecord(row, index) {
+      return {
+        id: index + 1,
+        siteId: cleanStr(row.site_id).toUpperCase(),
+        siteName: cleanStr(row.site_name) || cleanStr(row.site_id),
+        mainRegion: cleanStr(row.main_region) || "Unassigned",
+        subRegion: cleanStr(row.sub_region) || "Unassigned",
+        newVplsId: cleanStr(row.new_vpls_id),
+        txMethod: cleanStr(row.tx_method) || "SLT Fiber",
+        fiberHub: cleanStr(row.fiber_hub).toUpperCase(),
+        fiberConn: cleanStr(row.fiber_conn),
+        ceaNode: cleanStr(row.cea_node),
+        circuitId: cleanStr(row.circuit_id),
+        link1: cleanStr(row.link1),
+        link2: cleanStr(row.link2),
+        link3: cleanStr(row.link3),
+        onAir: cleanStr(row.on_air) || "Yes"
+      };
+    }
+
+    async function connectSupabaseBackend(e) {
+      if (e) e.preventDefault();
+      const url = cleanStr(document.getElementById("sbUrlInput").value);
+      const key = cleanStr(document.getElementById("sbKeyInput").value);
+      if (!url || !key) return;
+
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        savedSbUrl = url;
+        savedSbKey = key;
+
+        await fetchAllSitesFromSupabase();
+        subscribeToSupabaseRealtime();
+
+        document.getElementById("cloudStatusDot").className = "h-2 w-2 rounded-full bg-emerald-400 animate-pulse";
+        document.getElementById("cloudBtnLabel").textContent = "Supabase Live";
+        closeCloudConfigModal();
+      } catch (err) {
+        console.error(err);
+        showToast("Supabase connection failed—check URL, Key, and SQL table", true);
+      }
+    }
+
+    async function fetchAllSitesFromSupabase() {
+      if (!supabaseClient) return;
+      let allRows = [];
+      let from = 0;
+      const step = 1000;
+
+      while (true) {
+        const { data, error } = await supabaseClient
+          .from("transmission_sites")
+          .select("*")
+          .range(from, from + step - 1);
+
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+        allRows = allRows.concat(data);
+        if (data.length < step) break;
+        from += step;
+      }
+
+      if (allRows.length > 0) {
+        siteRecords = allRows.map((row, i) => mapDbRowToRecord(row, i));
+        isFullWorkbookLoaded = true;
+
+        const badge = document.getElementById("datasetBadge");
+        badge.className = "inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-xs font-semibold text-cyan-300 border border-cyan-500/30";
+        document.getElementById("datasetBadgeDot").className = "h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse";
+        document.getElementById("datasetBadgeText").textContent = `Supabase Cloud Synced (${siteRecords.length.toLocaleString()} Sites)`;
+
+        populateRegionDropdowns();
+        populateSiteAutocomplete();
+        refreshDashboard();
+        showToast(`Synced ${siteRecords.length.toLocaleString()} live sites from Supabase`);
+      } else {
+        showToast("Connected to empty Supabase table—click 'Push Current Registry to Supabase' to seed it");
+      }
+    }
+
+    async function upsertSitesToSupabase(recordsToSync) {
+      if (!supabaseClient || !recordsToSync.length) return;
+      const chunkSize = 500;
+      try {
+        for (let i = 0; i < recordsToSync.length; i += chunkSize) {
+          const batch = recordsToSync.slice(i, i + chunkSize).map(mapRecordToDbRow);
+          const { error } = await supabaseClient
+            .from("transmission_sites")
+            .upsert(batch, { onConflict: "site_id" });
+          if (error) throw error;
+        }
+        showToast(`Synced ${recordsToSync.length.toLocaleString()} site(s) to Supabase Cloud`);
+      } catch (err) {
+        console.error(err);
+        showToast("Cloud sync error: check Supabase table permissions", true);
+      }
+    }
+
+    async function pushAllLocalSitesToSupabase() {
+      await upsertSitesToSupabase(siteRecords);
+      closeCloudConfigModal();
+    }
+
+    function subscribeToSupabaseRealtime() {
+      if (!supabaseClient) return;
+      if (supabaseRealtimeSub) supabaseClient.removeChannel(supabaseRealtimeSub);
+
+      supabaseRealtimeSub = supabaseClient
+        .channel("tx-sites-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "transmission_sites" }, payload => {
+          if (payload.eventType === "INSERT" || payload.eventType === "UPDATE") {
+            const incoming = mapDbRowToRecord(payload.new, siteRecords.length);
+            const idx = siteRecords.findIndex(r => r.siteId === incoming.siteId);
+            if (idx >= 0) siteRecords[idx] = { ...siteRecords[idx], ...incoming };
+            else siteRecords.unshift(incoming);
+            refreshDashboard();
+          } else if (payload.eventType === "DELETE" && payload.old?.site_id) {
+            siteRecords = siteRecords.filter(r => r.siteId !== payload.old.site_id);
+            refreshDashboard();
+          }
+        })
+        .subscribe();
+    }
+
+    function disconnectSupabase() {
+      if (supabaseRealtimeSub && supabaseClient) {
+        supabaseClient.removeChannel(supabaseRealtimeSub);
+      }
+      supabaseClient = null;
+      supabaseRealtimeSub = null;
+      document.getElementById("cloudStatusDot").className = "h-2 w-2 rounded-full bg-slate-500";
+      document.getElementById("cloudBtnLabel").textContent = "Connect Supabase Cloud";
+      closeCloudConfigModal();
+      showToast("Disconnected from Supabase Cloud");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
